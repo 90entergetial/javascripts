@@ -27,8 +27,7 @@ window.onload = function () {
     // card_transition_speed = 0;//usually 500
     // card_transitions = false;//usually true
 
-    var number, j=randomBigInt(100000000n), addtoj=0n;
-    j = 188888882n;
+    var number, j=randomBigInt(1000000000n), addtoj=0n;
     number = j;
     var delayed_addtoj = addtoj;
     var delayed_number = number;
@@ -467,7 +466,7 @@ window.onload = function () {
         delayed_addtoj = addtoj;
         delayed_number = j;
         //number = j;
-        number=randomBigInt(1000000000n);
+        number=randomBigInt(10000000000n);
         number_in_parts = number.toString().split("");
         cardmaking();
         number_eval();

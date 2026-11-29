@@ -33,3 +33,6 @@ Nov-11/21/2026 - EVEN MORE evaluations
 Nov-11/25/2026 - EVEN MORE EVALUATIONS specifically Three's/Four's/Five's a Match, Rugged Landscape, Zigzag
 
 Nov-11/26/2026 - Seven's a Match BECAUSE I GOT THAT BY COMPLETE LUCK ONCE, Majority Wins and Rolle's Theorem.
+
+Nov-11/28/2026 - Compacted every power eval into one so it doesn't fill up everything
+- Added Alternation and Alternation 2

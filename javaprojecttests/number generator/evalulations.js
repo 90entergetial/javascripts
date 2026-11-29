@@ -230,6 +230,19 @@ function digitsOf(x, size){// 7 -> [0,7] for size 2
     var s = String(x).padStart(size, "0");
     return s.split("").map(function(c){ return [+c]; });
 }
+// Every ABAB... section of `size` digits where A and B are different digits, for patternRarity()
+function alternationPatterns(size){
+    var out = [];
+    for(var a = 0; a <= 9; a++){
+        for(var b = 0; b <= 9; b++){
+            if(a == b) continue;
+            var p = [];
+            for(var k = 0; k < size; k++) p.push(k % 2 == 0 ? [a] : [b]);
+            out.push(p);
+        }
+    }
+    return out;
+}
 // All valid (day, month) pairs as digit slots, in DDMM (us = false) or MMDD (us = true) order,
 // followed by a 4-digit year. 29/02 needs year % 4 == 0, which only depends on the last 2 year digits:
 // tens digit even -> ones digit 0, 4 or 8;  tens digit odd -> ones digit 2 or 6.
@@ -343,6 +356,63 @@ function HasZeros() {
             desc: `Number contains ${amounts[i]} 0s in a row.`,
             lookfor: "0".repeat(i+2),
         });
+    }
+}
+
+function PowerEvals() {
+    let names = [
+        "Square",
+        "Cubic",
+        "Quartic",
+        "Quintic",
+        "Sextic",
+        "Heptic",
+        "Octic",
+        "Nonic",
+        "Decic",
+        "Undecic",
+        "Duodecic",
+        "Tredecic",
+        "Quattuordecic",
+        "Quindecic",
+        "Sexdecic",
+        "Septendecic",
+        "Octodecic",
+        "Novemdecic",
+        "Vingintic",
+    ]
+    let descs = [
+        "The number is a square of another.",
+        "The number is a cube of another.",
+        "The number is the 4th power of another.",
+    ]
+    while(descs.length < names.length){
+        const placement = descs.length+2;
+        descs.push(`The number is the ${placement}th power of another.`);
+    }
+    for(var i = 0; i < names.length; i++){
+        const placement = i;
+        const Power = i+2;
+        evaluations.push(
+            {
+                name:names[placement],
+                desc:descs[placement],
+                find: function(n){
+                    if(n.length < 2) return false;
+                    return isPerfectPower(n.join(""), Power);
+                },
+                rarity: function(n){
+                    var power = Power;
+                    var count = Math.ceil(10 ** (n.length / power)) - Math.ceil(10 ** ((n.length - 1) / power));
+                    return count / (9 * 10 ** (n.length - 1));
+                },
+                transitions: function(n){
+                    //whatever sorcery this is
+                    const N = Array.from({ length: n.length }, (_, i) => i + 1);
+                    return N.map(x => ({i:x-1, t:1}));
+                }
+            },//Quartic
+        );
     }
 }
 
@@ -650,110 +720,6 @@ evaluations = [
         }
     },//6969
     {
-        name:"Square",
-        desc:"The number is a square of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 2);
-        },
-        rarity: function(n){
-            // Squares m^2 with n digits: 10^(n-1) <= m^2 < 10^n, so m runs from
-            // ceil(10^((n-1)/2)) to ceil(10^(n/2)) - 1
-            var count = Math.ceil(10 ** (n.length / 2)) - Math.ceil(10 ** ((n.length - 1) / 2));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Square
-    {
-        name:"Cubic",
-        desc:"The number is a cube of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 3);
-        },
-        rarity: function(n){
-            // Cubes m^3 with n digits: 10^(n-1) <= m^3 < 10^n, so m runs from
-            // ceil(10^((n-1)/3)) to ceil(10^(n/3)) - 1
-            var count = Math.ceil(10 ** (n.length / 3)) - Math.ceil(10 ** ((n.length - 1) / 3));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Cubic
-    {
-        name:"Quartic",
-        desc:"The number is the 4th power of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 4);
-        },
-        rarity: function(n){
-            var power = 4;
-            var count = Math.ceil(10 ** (n.length / power)) - Math.ceil(10 ** ((n.length - 1) / power));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Quartic
-    {
-        name:"Quintic",
-        desc:"The number is the 5th power of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 5);
-        },
-        rarity: function(n){
-            var power = 5;
-            var count = Math.ceil(10 ** (n.length / power)) - Math.ceil(10 ** ((n.length - 1) / power));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Quintic
-    {
-        name:"Sextic",
-        desc:"The number is the 6th power of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 6);
-        },
-        rarity: function(n){
-            var power = 6;
-            var count = Math.ceil(10 ** (n.length / power)) - Math.ceil(10 ** ((n.length - 1) / power));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Sextic
-    {
-        name:"Heptic",
-        desc:"The number is the 7th power of another.",
-        find: function(n){
-            return isPerfectPower(n.join(""), 7);
-        },
-        rarity: function(n){
-            var power = 7;
-            var count = Math.ceil(10 ** (n.length / power)) - Math.ceil(10 ** ((n.length - 1) / power));
-            return count / (9 * 10 ** (n.length - 1));
-        },
-        transitions: function(n){
-            //whatever sorcery this is
-            const N = Array.from({ length: n.length }, (_, i) => i + 1);
-            return N.map(x => ({i:x-1, t:1}));
-        }
-    },//Heptic
-    {
         name:"Prime",
         desc:"Number is prime.",
         find: function(n){
@@ -810,6 +776,7 @@ evaluations = [
         name:"All At Once",
         desc:"Every Digit is the Same.",
         find: function(n){
+            if(n.length == 1) return false;
             var z = n.join("");
             var Z = n[0];
             if (z.split(Z).length - 1 == n.length){
@@ -911,6 +878,7 @@ evaluations = [
         name:"Constant Increase",
         desc:"Every Digit is equal or greater than the previous.",
         find: function(n){
+            if(n.length == 1) return false;
             for(var i = 0; i < n.length-1; i++){
                 if(n[i] > n[i+1]){
                     return false;
@@ -935,6 +903,7 @@ evaluations = [
         name:"Constant Decrease",
         desc:"Every Digit is equal or less than the previous.",
         find: function(n){
+            if(n.length == 1) return false;
             for(var i = 0; i < n.length-1; i++){
                 if(n[i] < n[i+1]){
                     return false;
@@ -960,6 +929,7 @@ evaluations = [
         name:"Palindrone",
         desc:"The digits are the same in reverse.",
         find: function(n){
+            if(n.length == 1) return false;
             for(var i = 0; i < n.length; i++){
                 if(n[i] != n[n.length-i-1]){
                     return false;
@@ -1005,6 +975,7 @@ evaluations = [
         name:"Stairs",
         desc:"Every digit is one greater than the digit before.",
         find: function(n){
+            if(n.length == 1) return false;
             for(var i = 0; i < n.length-1; i++){
                 if((eval(n[i])+1)%10 != n[i+1]){
                     return false;
@@ -1025,6 +996,7 @@ evaluations = [
         name:"Reverse Stairs",
         desc:"Every digit is one less than the digit before.",
         find: function(n){
+            if(n.length == 1) return false;
             for(var i = 0; i < n.length-1; i++){
                 if(n[i] != (eval(n[i+1])+1)%10){
                     return false;
@@ -1045,6 +1017,7 @@ evaluations = [
         name:"Heterogenus",
         desc:"Every digit is unique.",
         find: function(n){
+            if(n.length == 1) return false;
             if(n.length > 10) return false;
             for(var i = 0; i < n.length; i++){
                 for(var j = 0; j < n.length; j++){
@@ -1114,7 +1087,7 @@ evaluations = [
         desc:"The first and last digit are the same.",
         overlap:true,
         find: function(n){
-            if(n.length == 0) return false;
+            if(n.length == 1) return false;
             if(n[0] == n[n.length-1]){
                 return true;
             }
@@ -1497,7 +1470,64 @@ evaluations = [
             return R;
         }
     },//Plateau
-    // Alternation - Digits alternate between two different digits
+    {
+        name:"Alternation",
+        desc:"A section alternates between two different digits at least twice.",
+        find: function(n){
+            if(n.length < 4) return false;
+            for(var i = 0; i < n.length-3; i++){
+                if(n[i] == n[i+2] && n[i+1] == n[i+3] && n[i] != n[i+1]){
+                    return true;
+                }
+            }
+            return false;
+        },
+        rarity: function(n){
+            // Every ABAB with A != B (90 of them) is a pattern; patternRarity() tracks all partial matches
+            // at once, so overlapping sections like 1212121 are handled exactly
+            return patternRarity("alternation4", function(){ return alternationPatterns(4); }, n.length);
+        },
+        transitions: function(n){
+            //{ i:index, t:(1 = basic bounce, 2 = comp bounce, 3 = basic, 4 = comp) }
+            var x = [];
+            for(var i = 0; i < n.length-3; i++){
+                if(n[i] == n[i+2] && n[i+1] == n[i+3] && n[i] != n[i+1]){
+                    x.push({i:i, t:1},{i:i+1, t:2},{i:i+2, t:1},{i:i+3, t:2});
+                    break;
+                }
+            }
+            return x;
+        }
+    },//Alternation
+    {
+        name:"Alternation 2",
+        desc:"A section alternates between two different digits at least thrice.",
+        find: function(n){
+            if(n.length < 6) return false;
+            for(var i = 0; i < n.length-5; i++){
+                if(n[i] == n[i+2] && n[i+1] == n[i+3] && n[i+2] == n[i+4] && n[i+3] == n[i+5] && n[i] != n[i+1]){
+                    return true;
+                }
+            }
+            return false;
+        },
+        rarity: function(n){
+            // Every ABABAB with A != B (90 of them) is a pattern; patternRarity() tracks all partial matches
+            // at once, so overlapping sections like 1212121 are handled exactly
+            return patternRarity("alternation6", function(){ return alternationPatterns(6); }, n.length);
+        },
+        transitions: function(n){
+            //{ i:index, t:(1 = basic bounce, 2 = comp bounce, 3 = basic, 4 = comp) }
+            var x = [];
+            for(var i = 0; i < n.length-5; i++){
+                if(n[i] == n[i+2] && n[i+1] == n[i+3] && n[i+2] == n[i+4] && n[i+3] == n[i+5] && n[i] != n[i+1]){
+                    x.push({i:i, t:1},{i:i+1, t:2},{i:i+2, t:1},{i:i+3, t:2},{i:i+4, t:1},{i:i+5, t:2});
+                    break;
+                }
+            }
+            return x;
+        }
+    },//Alternation 2
     {
         name:"It's Time",
         desc:"Includes a proper timestamp in HHMMSS.",
@@ -2220,3 +2250,4 @@ exactEval({name:"Eight of Eights", desc:"Includes eight eight times in a row.", 
 exactEval({name:"Nine of Nines", desc:"Includes nine nine times in a row.", lookfor:"999999999"});
 
 HasZeros();
+PowerEvals();
