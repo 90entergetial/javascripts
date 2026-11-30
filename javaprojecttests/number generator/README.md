@@ -36,3 +36,5 @@ Nov-11/26/2026 - Seven's a Match BECAUSE I GOT THAT BY COMPLETE LUCK ONCE, Major
 
 Nov-11/28/2026 - Compacted every power eval into one so it doesn't fill up everything
 - Added Alternation and Alternation 2
+
+Nov-11/29/2926 - Compacted every "X appears once" into one so it doesn't fill up everything

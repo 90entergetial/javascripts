@@ -327,6 +327,7 @@ function exactEval(e){
     });
 }
 
+//adds "zero holes" into evals
 function HasZeros() {
     let names = [
         "Zero Gap",//2
@@ -359,6 +360,7 @@ function HasZeros() {
     }
 }
 
+//adds "to the power ofs" into evals
 function PowerEvals() {
     let names = [
         "Square",
@@ -416,10 +418,10 @@ function PowerEvals() {
     }
 }
 
-evaluations = [
-    //exacts (Includes 1 once, Includes 800)
-
-    {
+//adds "shows up exactly once" into evals
+function ContainsOnce() {
+    evaluations.push(
+        {
         name:"Zero",
         desc:"Zero shows up exactly once.",
         overlap:true,
@@ -639,6 +641,13 @@ evaluations = [
             return [{i:z, t:1}];
         }
     },//9 once
+    );
+}
+
+evaluations = [
+
+    //exacts (Includes 1 once, Includes 800)
+
     {
         name:"Divisble by 10",
         desc:"Number ends with a 0.",
@@ -768,7 +777,7 @@ evaluations = [
         }
     },//Divisble by 10
 
-    //Triple touble - Inucdes a 3-digits segment twice
+    //Triple touble - Inucdes a 3-digit segment twice
 
     //ranges (Heavy as a rock, Light as a feather)
 
@@ -1324,7 +1333,6 @@ evaluations = [
             return x;
         }
     },//Sister Pairs
-
     {
         name:"Valley",
         desc:"Digits fall to a number then rise back up.",
@@ -2251,3 +2259,4 @@ exactEval({name:"Nine of Nines", desc:"Includes nine nine times in a row.", look
 
 HasZeros();
 PowerEvals();
+ContainsOnce();
