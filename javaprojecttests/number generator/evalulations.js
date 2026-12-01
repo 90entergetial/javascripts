@@ -18,7 +18,7 @@ function isPerfectPower(digits, k){
 // takes a number "lookfor" and the length of the number, and outputs a rarity
 // this was genuinely really complicated so I got claude to do this :p
 // `times` (default 1) = how many separate (non-overlapping) copies of lookfor it needs,
-// e.g. containsRarity("777", 2, length) for 7773777 or 777777
+// e.g. containsRarity("777", n.length, 2) for 7773777 or 777777 "two cases of 777, seperately"
 function containsRarity(lookfor, length, times = 1){
     var p = lookfor.split("");
     var m = p.length;
@@ -129,7 +129,7 @@ function shapeRarity(length, valley){
 
 // ---------- Exact rarity for "includes a window that fits a pattern" (times, dates, ...) ----------
 // A pattern is a list of slots, and each slot is the list of digits allowed there,
-// e.g. [[0,1], ANY, [0,1,2,3,4,5], ANY] for "HHMM-ish". `patterns` is a list of those.
+// e.g. [[[0,1], ANY, [0,1,2,3,4,5], ANY, [0,1,2,3,4,5], ANY], [[2], [0,1,2,3], [0,1,2,3,4,5], ANY, [0,1,2,3,4,5], ANY]] for "HHMMSS"; Equality of [(00-24), (00-59), (00-59)]. `patterns` is a list of those.
 // The patterns are merged into a small automaton that tracks every partial match at once,
 // then the chance of a random number (first digit 1-9) containing a full match is worked out
 // one digit at a time, like containsRarity(). The automaton is built once per `key` and cached.
@@ -225,12 +225,12 @@ function buildPatternDFA(patterns){
         next.push(row);
     }
     return {next:next, width:width};
-}
+} //For patternRarity() ^^^
 function digitsOf(x, size){// 7 -> [0,7] for size 2
     var s = String(x).padStart(size, "0");
     return s.split("").map(function(c){ return [+c]; });
-}
-// Every ABAB... section of `size` digits where A and B are different digits, for patternRarity()
+} //For patternRarity() ^^^
+// Every ABAB... section of `size` digits where A and B are different digits, (for patternRarity() ^^^ )
 function alternationPatterns(size){
     var out = [];
     for(var a = 0; a <= 9; a++){
@@ -242,10 +242,12 @@ function alternationPatterns(size){
         }
     }
     return out;
-}
+} //For patternRarity() ^^^
+
 // All valid (day, month) pairs as digit slots, in DDMM (us = false) or MMDD (us = true) order,
 // followed by a 4-digit year. 29/02 needs year % 4 == 0, which only depends on the last 2 year digits:
 // tens digit even -> ones digit 0, 4 or 8;  tens digit odd -> ones digit 2 or 6.
+ // --- This is used with patternRarity; For "It's date" "It's date (US)" "It's a leap day!" "It's a leap day! (US)" ---
 function datePatterns(us, leapOnly){
     var days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     var out = [];
@@ -269,6 +271,7 @@ function datePatterns(us, leapOnly){
 // k times in a row somewhere. Each new digit matches the one before it with chance 1/10 (whatever
 // the first digit is), so only the length of the current run matters.
 // run[r] = chance the current run is r long (1 to k-1) and there's been no run of k yet
+// --- This is it's own function; It's purely for the "X's a match". ---
 function runRarity(length, k){
     if(length < k) return 0;
     if(k <= 1) return 1;
@@ -287,6 +290,112 @@ function runRarity(length, k){
     return found;
 }
 
+
+//---------For Here's the sum! and Here's the product! respectively---------//
+
+// Turns out, finding the probability that a number will have the product or sum of all of it's digits IN the number itself
+// is actually not a direct answer.
+
+// KMP automaton for a digit string t: next[s][d] = how many digits of t are matched after reading
+// digit d, when s digits were matched before (t.length means t was found)
+function kmpNext(t){
+    var p = t.split("").map(Number), m = p.length, fail = [0];
+    for(var i = 1, k = 0; i < m; i++){
+        while(k > 0 && p[i] != p[k]) k = fail[k-1];
+        if(p[i] == p[k]) k++;
+        fail.push(k);
+    }
+    var next = [];
+    for(var s = 0; s < m; s++){
+        var row = [];
+        for(var d = 0; d <= 9; d++){
+            var k = s;
+            while(k > 0 && p[k] != d) k = fail[k-1];
+            if(p[k] == d) k++;
+            row.push(k);
+        }
+        next.push(row);
+    }
+    return next;
+}
+
+// Probability that a random number with `length` digits (first digit 1-9) contains its own digit sum.
+// For every possible sum S: walk through the digits keeping the running sum AND how much of S's
+// digits have been matched, then add up P(sum = S and S was found). Cached, since it only depends on length.
+var sumIncludesCache = {};
+function sumIncludesRarity(L){
+    if(L < 2) return 0;
+    if(sumIncludesCache[L] !== undefined) return sumIncludesCache[L];
+    // distribution of the digit sum
+    var dist = [0];
+    for(var d = 1; d <= 9; d++) dist[d] = 1/9;
+    for(var i = 1; i < L; i++){
+        var nd = new Array(dist.length + 9).fill(0);
+        for(var x = 0; x < dist.length; x++) if(dist[x]) for(var d = 0; d <= 9; d++) nd[x+d] += dist[x] / 10;
+        dist = nd;
+    }
+    var total = 0;
+    for(var S = 1; S < dist.length; S++){
+        if(dist[S] < 1e-30) continue;// can't affect the answer
+        var t = String(S), m = t.length;
+        if(m > L) continue;
+        var next = kmpNext(t);
+        // nf[sum*m + state] = not found yet, f[sum] = found; sums above S are dropped
+        var nf = new Float64Array((S+1)*m), f = new Float64Array(S+1);
+        for(var d = 1; d <= 9 && d <= S; d++){
+            var k = next[0][d];
+            if(k == m) f[d] += 1/9; else nf[d*m+k] += 1/9;
+        }
+        for(var i = 1; i < L; i++){
+            var lo = Math.max(0, S - 9*(L-1-i));// too small to still reach S
+            var nnf = new Float64Array((S+1)*m), nff = new Float64Array(S+1);
+            for(var x = 0; x <= S; x++){
+                var fx = f[x];
+                if(fx) for(var d = 0; d <= 9 && x+d <= S; d++) if(x+d >= lo) nff[x+d] += fx / 10;
+                for(var st = 0; st < m; st++){
+                    var v = nf[x*m+st];
+                    if(!v) continue;
+                    for(var d = 0; d <= 9 && x+d <= S; d++){
+                        if(x+d < lo) continue;
+                        var k = next[st][d];
+                        if(k == m) nff[x+d] += v / 10; else nnf[(x+d)*m+k] += v / 10;
+                    }
+                }
+            }
+            nf = nnf; f = nff;
+        }
+        total += f[S];
+    }
+    return sumIncludesCache[L] = total;
+}
+
+// Probability that a random number with L digits (first digit 1-9) contains the product of its
+// non-zero digits. productIncludesTable[L-2] is for L = 2, 3, 4, ...
+// These were worked out ahead of time (too slow to do live): the product is always 2^a * 3^b * 5^c * 7^d,
+// so for every possible product P, walk through the digits keeping the running product (only ones that
+// still divide P) AND how much of P's digits have been matched, then add up P(product = P and P was found).
+// Products too long to fit were skipped once they couldn't change the answer (accurate to ~8 digits).
+// Checked against every number up to 7 digits.
+var productIncludesTable = [
+    0.2888888889, 0.08444444444, 0.03133333333, 0.01267777778, 0.005226666667,
+    0.002214555556, 0.0009618444444, 0.0004225188889, 0.0001868023333, 0.00008295636667,
+    0.00003690335222, 0.00001640404100, 0.000007271992333, 0.000003210427298, 0.000001410289446,
+    6.161701056e-7, 2.677202555e-7, 1.156879116e-7, 4.973095839e-8, 2.127396894e-8,
+    9.060081745e-9, 3.843028722e-9, 1.624342943e-9, 6.844646931e-10, 2.876712342e-10,
+    1.206445256e-10, 5.050850217e-11, 2.111684350e-11, 8.819460575e-12,
+];
+function productIncludesRarity(L){
+    if(L < 2) return 0;
+    var last = productIncludesTable.length + 1;// longest length in the table
+    if(L <= last) return productIncludesTable[L-2];
+    // Past the table, each extra digit multiplies the chance by about the same amount (around 0.42),
+    // so keep going with the last step's ratio (an estimate, not exact)
+    var ratio = productIncludesTable[last-2] / productIncludesTable[last-3];
+    return productIncludesTable[last-2] * ratio ** (L - last);
+}
+
+//--------------------------------------------------------------------------//
+
 // Start index of the first `times` separate (non-overlapping) copies of lookfor, or false
 function findCopies(n, lookfor, times){
     var z = n.join("");
@@ -301,6 +410,7 @@ function findCopies(n, lookfor, times){
     return starts;
 }
 
+// A function by itself, puts the eval directly into the list.
 // exactEval({name:"Devil", desc:"Includes 6 three times in a row.", lookfor:"666"})
 function exactEval(e){
     const lookfor = String(e.lookfor);
@@ -328,6 +438,7 @@ function exactEval(e){
 }
 
 //adds "zero holes" into evals
+//This can be expanded, currently up to 10 zeros
 function HasZeros() {
     let names = [
         "Zero Gap",//2
@@ -361,6 +472,7 @@ function HasZeros() {
 }
 
 //adds "to the power ofs" into evals
+//This can be expanded, currently up to powers of 20
 function PowerEvals() {
     let names = [
         "Square",
@@ -419,6 +531,7 @@ function PowerEvals() {
 }
 
 //adds "shows up exactly once" into evals
+//kept these individual because there's only ten of them
 function ContainsOnce() {
     evaluations.push(
         {
@@ -1935,7 +2048,7 @@ evaluations = [
                 }
             }
         }
-    },//Six's a Match
+    },//Seven's a Match
     {
         name:"Zigzag",
         desc:"Every digits swaps between increasing and decreasing.",
@@ -2146,6 +2259,78 @@ evaluations = [
             }
         }
     },//Majority Wins
+    {
+        name:"Here's the sum!",
+        desc:"The sum of the digits is included in the number.",
+        find: function(n){
+            if(n.length == 1) return false;
+
+            //find the sum
+            let C = 0;
+            for(var i = 0; i < n.length; i++){
+                C += eval(n[i]);
+            }
+            return n.join("").includes(C);
+        },
+        rarity: function(n){
+            return sumIncludesRarity(n.length);
+        },
+        transitions: function(n){
+            //{ i:index, t:(1 = basic bounce, 2 = comp bounce, 3 = basic, 4 = comp) }
+
+            //find the sum
+            let C = 0;
+            for(var i = 0; i < n.length; i++){
+                C += eval(n[i]);
+            }
+            let lookfor = C.toString();
+
+            var start = n.join("").indexOf(lookfor);
+            if(start == -1) return false;
+            var Z = [];
+            for(var i = 0; i < lookfor.length; i++){
+                Z.push({i:start+i, t:1});
+            }
+            return Z;
+        }
+    },//Here's the sum!
+    {
+        name:"Here's the product!",
+        desc:"The product of the non-zero digits is included in the number.",
+        find: function(n){
+            if(n.length == 1) return false;
+
+            //find the sum
+            let C = 1;
+            for(var i = 0; i < n.length; i++){
+                if(n[i] == "0") continue;
+                C *= eval(n[i]);
+            }
+            return n.join("").includes(C);
+        },
+        rarity: function(n){
+            return productIncludesRarity(n.length);
+        },
+        transitions: function(n){
+            //{ i:index, t:(1 = basic bounce, 2 = comp bounce, 3 = basic, 4 = comp) }
+
+            //find the sum
+            let C = 1;
+            for(var i = 0; i < n.length; i++){
+                if(n[i] == "0") continue;
+                C *= eval(n[i]);
+            }
+            let lookfor = C.toString();
+
+            var start = n.join("").indexOf(lookfor);
+            if(start == -1) return false;
+            var Z = [];
+            for(var i = 0; i < lookfor.length; i++){
+                Z.push({i:start+i, t:1});
+            }
+            return Z;
+        }
+    },//Here's the product!
 
     //exceptions (All But One)
 
@@ -2246,8 +2431,8 @@ exactEval({name:"Calculator joke 3", desc:"Includes 8008135.", lookfor:"8008135"
 exactEval({name:"42", desc:"Includes the answer to the universe.", lookfor:"42"});
 exactEval({name:"Boeing 737", desc:"Includes 737.", lookfor:"737"});
 exactEval({name:"Boeing 747", desc:"Includes 747.", lookfor:"747"});
-exactEval({name:"Monosodium Glutamate", desc:"Includes 621.", lookfor:"621"});
-exactEval({name:"Monosodium Glutamate 2", desc:"Includes 3621.", lookfor:"3621"});
+//exactEval({name:"Monosodium Glutamate", desc:"Includes 621.", lookfor:"621"});
+//exactEval({name:"Monosodium Glutamate 2", desc:"Includes 3621.", lookfor:"3621"});
 
 exactEval({name:"Three of Threes", desc:"Includes three three times in a row.", lookfor:"333"});
 exactEval({name:"Four of Fours", desc:"Includes four four times in a row.", lookfor:"4444"});

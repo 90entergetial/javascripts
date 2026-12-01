@@ -23,6 +23,8 @@ LaTeX 2 - A test of a step-by-step process of putting in a forumla using Reverse
 
 not so randomwalk - Second .html that i've made ever.
 
+number generator - RNGdle if the number's weren't limited to just a million...
+
 pendulum control - Tried to make a double-pendulum-connected-to-a-car, currently only the first pendulum actualy effects the car, the second one has no affecting mass.
 
 randomwalk - First .html that i've made ever.
@@ -47,6 +49,8 @@ Nov-11/01/2026 - If you thought PlayNote couldn't have even more aura, it now ca
 Nov-11/02/2026 - Dang it. I switched the "first" and "second" in "not so randomwalk" and "randomwalk".
 
 Nov-11/09/2026 - TWO NEW FOES HAVE APPEARED! Make Ramptovalue and inbetween functions for presets.
+
+Now-11/30/2026 - Last day of November brings the NUMBER GENERATOR!
 
 *Note:*
 

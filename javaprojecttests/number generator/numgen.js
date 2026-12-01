@@ -28,6 +28,7 @@ window.onload = function () {
     // card_transitions = false;//usually true
 
     var number, j=randomBigInt(1000000000n), addtoj=0n;
+    j=10000000000n;
     number = j;
     var delayed_addtoj = addtoj;
     var delayed_number = number;
