@@ -2431,8 +2431,6 @@ exactEval({name:"Calculator joke 3", desc:"Includes 8008135.", lookfor:"8008135"
 exactEval({name:"42", desc:"Includes the answer to the universe.", lookfor:"42"});
 exactEval({name:"Boeing 737", desc:"Includes 737.", lookfor:"737"});
 exactEval({name:"Boeing 747", desc:"Includes 747.", lookfor:"747"});
-//exactEval({name:"Monosodium Glutamate", desc:"Includes 621.", lookfor:"621"});
-//exactEval({name:"Monosodium Glutamate 2", desc:"Includes 3621.", lookfor:"3621"});
 
 exactEval({name:"Three of Threes", desc:"Includes three three times in a row.", lookfor:"333"});
 exactEval({name:"Four of Fours", desc:"Includes four four times in a row.", lookfor:"4444"});

@@ -40,3 +40,7 @@ Nov-11/28/2026 - Compacted every power eval into one so it doesn't fill up every
 Nov-11/29/2026 - Compacted every "X appears once" into one so it doesn't fill up everything
 
 Now-11/30/2026 - Added Here's the sum! and Here's the product!
+
+Dec-12/01/2026 - It's december and GRAPHS ARE HERE! Yes, graphs!!! I love graphs and I don't know how to make one so I stole one
+
+Dec-12/02/2026 - Added averaging to the graph, and one big data variable that I will eventually use as a save file

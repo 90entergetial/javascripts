@@ -1,5 +1,12 @@
 var a = 1;
 var audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+var data = {
+    cards: [
+
+    ],
+    j:0n,
+    stats: {},
+};
 
 window.onload = function () {
 
@@ -13,6 +20,7 @@ window.onload = function () {
     let card_speed_max = 450;//usually 450, in ms - fastest gap between eval cards (the most common one, shown first)
     let card_transition_speed = 500;//usually 500
     let card_transitions = true;//usually true
+    let card_slide_into_view = true;//usually true
 
     let number_movement = true;//usually true
     let number_movement_offset = 50;//usually 50, in ms
@@ -21,20 +29,30 @@ window.onload = function () {
 
     let play_more_than_once = true;//usually false
 
-    // run_next_interation_after = 0;//usually 2000
-    // until_start_eval = 0;//usually 1000
-    // card_speed = 0;//usually 80
-    // card_transition_speed = 0;//usually 500
-    // card_transitions = false;//usually true
+    run_next_interation_after = 1;//usually 2000
+    until_start_eval = 0;//usually 1000
+    card_speed = 0;//usually 80
+    card_transition_speed = 0;//usually 500
+    card_transitions = false;//usually true
+    card_slide_into_view = false;//usually true
 
     var number, j=randomBigInt(1000000000n), addtoj=0n;
-    j=10000000000n;
     number = j;
     var delayed_addtoj = addtoj;
     var delayed_number = number;
     var number_in_parts = number.toString().split("");
     var k = document.getElementById("number");
-    
+    var statistics = {
+        evals: 0,
+        largest_rarity: 0,
+        highest_evaluation: 0,
+        rolls: 0,
+    };
+
+    function update_data(){
+        data.j = j;
+        data.stats = statistics;
+    }
     function rarity_to_color(r, t, X=false){
         if(r == false) r = 1;
         r = 1/r;//inverse
@@ -230,32 +248,80 @@ window.onload = function () {
     function updati() {
         var I = document.getElementById("i");
         I.innerHTML = addcommas(delayed_number);
+        let III = document.getElementById("iii");
+        III.innerHTML = `Roll #${statistics.rolls}`;
         if(addtoj != 0){
             let II = document.getElementById("ii");
             II.innerHTML = `+${addcommas(delayed_addtoj)}`;
         } else {
             let II = document.getElementById("ii");
-            II.innerHTML = `...`;
+            II.innerHTML = `+0`;
         }
     }
     updati();
 
     var succesfull_evals = [];
+    //For every time an evaluation is done on a number, this is run
     function addcurrenttohistory() {
 
+        //V = geometric sum of all eval rarities
         let V = 1;
-            for(var i = succesfull_evals.length-1; i >= 0; i--){
-                V += succesfull_evals[i].rarity**2;
-            }
+        for(var i = succesfull_evals.length-1; i >= 0; i--){
+            V += succesfull_evals[i].rarity**2;
+        }
          V = Math.sqrt(V);
 
-        var history = document.getElementById("history_list");
+        //only save the data here; the card element is built later, when it's actually shown
+        var now = new Date();
+        var pad = function(x){ return String(x).padStart(2, "0"); };
+        var entry = {
+            date: history_cards.length,       //order rolled in (higher = more recent)
+            rarity: V,
+            evals: succesfull_evals.length,
+            parts: number_in_parts.slice(),   //copies, since these get reset for the next roll
+            evs: succesfull_evals.slice(),
+            time: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+            el: null,                         //built on demand by build_history_card()
+        };
+        history_cards.push(entry);
+        data.cards.push(entry);
+        //Update graphs with the evaluation
+        if(typeof rarity_graph !== "undefined") rarity_graph.incrementPoint(Math.round(V), 1);
+        if(typeof eval_graph !== "undefined") eval_graph.incrementPoint(succesfull_evals.length, 1);
+
+        //Add point to sorted history
+        add_to_sorted_history(entry);
+
+        //update CIH to display the amount of cards in the history.
+        var CIH = document.getElementById("CIH");
+        CIH.innerHTML = `${addcommas(history_cards.length)} cards in history`;
+
+        //Update statistics
+        statistics.largest_rarity = Math.max(statistics.largest_rarity, V);
+        statistics.highest_evaluation = Math.max(statistics.highest_evaluation, succesfull_evals.length);
+        statistics.evals += succesfull_evals.length;
+
+        //Update everything in statistics:
+        var rg_ts = document.getElementById("rg_ts");
+        rg_ts.children[0].innerHTML = `Total rolls: ${addcommas(statistics.rolls)}`;
+        rg_ts.children[1].innerHTML = `Largest Rarity: 1 in ${addcommas(Math.round(statistics.largest_rarity))}`;
+        var eg_ts = document.getElementById("eg_ts");
+        eg_ts.children[0].innerHTML = `Total evaluations: ${addcommas(statistics.evals)}`;
+        eg_ts.children[1].innerHTML = `Highest evaluation: ${addcommas(statistics.highest_evaluation)}`;
+    }
+
+    //builds (once) and returns the element for a history entry
+    function build_history_card(entry) {
+        if(entry.el) return entry.el;
+        var V = entry.rarity;
+        var parts = entry.parts;
+        var evs = entry.evs;
 
             var b = document.createElement("div");
             b.className = "history_card";
                 var hnum = document.createElement("div");
                 hnum.className = "h_num";
-                    for(var i = 0; i < number_in_parts.length; i++){
+                    for(var i = 0; i < parts.length; i++){
                         var B = document.createElement("div");
                         B.className = "h_card";
                         B.style.boxShadow = "0px 0px 10px 0px rgb(33, 32, 31)";
@@ -263,7 +329,7 @@ window.onload = function () {
                         if(Math.round(V) < 20) B.style.backgroundColor = "rgb(38, 38, 38)";
                         B.style.color = rarity_to_color(1/V, "card");
                             var B_h = document.createElement("h1");
-                            B_h.innerHTML = number_in_parts[i];
+                            B_h.innerHTML = parts[i];
                             B_h.style.fontWeight = "bold";
                             B.append(B_h);
                         hnum.append(B);
@@ -271,7 +337,7 @@ window.onload = function () {
                 b.append(hnum);
                 var B = document.createElement("div");
                 B.id = "h_card_p";
-                B.innerHTML = `${succesfull_evals.length} evals - Rolled at ${((new Date()).getHours() < 9) ? ("0" + (new Date()).getHours()) : (new Date()).getHours()}:${((new Date()).getMinutes() < 9) ? ("0" + (new Date()).getMinutes()) : (new Date()).getMinutes()}:${((new Date()).getSeconds() < 9) ? ("0" + (new Date()).getSeconds()) : (new Date()).getSeconds()}`;
+                B.innerHTML = `${evs.length} evals - Rolled at ${entry.time} - Roll #${addcommas(history_cards.indexOf(entry) + 1)}`;
                 b.append(B);
 
                 var B = document.createElement("div");
@@ -287,13 +353,13 @@ window.onload = function () {
                 B.innerHTML = `1 in ${addcommas(Math.round(V))} * ${rarity_to_color(1/Math.round(V), "rarity").toUpperCase()}`;
                 B.style.color = rarity_to_color(1/V, "eval");
                 evals.append(B);
-                    for(var i = 0; i < succesfull_evals.length; i++){
-                        const this_eval = evaluations[succesfull_evals[i].id];
+                    for(var i = 0; i < evs.length; i++){
+                        const this_eval = evaluations[evs[i].id];
                         var B = document.createElement("h1");
                         B.style.fontSize = `15px`;
-                        B.innerHTML = `1 in ${addcommas(Math.round(succesfull_evals[i].rarity))} - ${this_eval.name} - ${this_eval.desc}`;
-                        if(Math.round(succesfull_evals[i].rarity) >= 20) B.style.background = rarity_to_color(1/(succesfull_evals[i].rarity), "bgeval");
-                        B.style.color = rarity_to_color(1/(succesfull_evals[i].rarity), "eval");
+                        B.innerHTML = `1 in ${addcommas(Math.round(evs[i].rarity))} - ${this_eval.name} - ${this_eval.desc}`;
+                        if(Math.round(evs[i].rarity) >= 20) B.style.background = rarity_to_color(1/(evs[i].rarity), "bgeval");
+                        B.style.color = rarity_to_color(1/(evs[i].rarity), "eval");
                         evals.append(B);
                     }
                     
@@ -301,16 +367,16 @@ window.onload = function () {
             e.stopPropagation();
             openhistorydetail(b);
         });
-        history_cards.push({el: b, date: history_cards.length, rarity: V, evals: succesfull_evals.length});
-        sort_history();
-
-        var CIH = document.getElementById("CIH");
-        CIH.innerHTML = `${addcommas(history_cards.length)} cards in history`;
+        entry.el = b;
+        return b;
     }
 
-    //every history card + what it can be sorted by
+    //every history entry + what it can be sorted by
     //date = order it was rolled in (higher = more recent), rarity = highest rarity, evals = how many evals
     var history_cards = [];
+    var history_sorted = [];  //history_cards in the current sort order
+    var history_shown = 0;    //how many of history_sorted are currently in #history_list
+    const HISTORY_PAGE = 20;  //how many cards get added at a time
     var history_sort = "By date+";
     var history_sorters = {
         "By date+":   function(a, b){ return b.date - a.date; },     //most recent on top
@@ -320,20 +386,63 @@ window.onload = function () {
         "By evals+":  function(a, b){ return b.evals - a.evals; },   //most evals on top
         "By evals-":  function(a, b){ return a.evals - b.evals; },   //fewest evals on top
     };
-    //re-orders the cards inside history_list using the current history_sort
-    function sort_history(){
+    function history_compare(a, b){
         var sorter = history_sorters[history_sort] || history_sorters["By date+"];
         //ties keep date order (most recent last), so equal cards don't jump around
-        var sorted = history_cards.slice().sort(function(a, b){ return sorter(a, b) || a.date - b.date; });
-        //append() moves existing elements, so this just reorders them (click listeners are kept)
-        document.getElementById("history_list").append(...sorted.map(function(c){ return c.el; }));
+        return sorter(a, b) || a.date - b.date;
     }
+    //re-sorts everything and shows only the first page (used when opening history / picking a sort)
+    function sort_history(){
+        history_sorted = history_cards.slice().sort(history_compare);
+        var list = document.getElementById("history_list");
+        list.replaceChildren();
+        list.scrollTop = 0;
+        history_shown = 0;
+        show_more_history();
+    }
+    //adds the next HISTORY_PAGE cards to the bottom of #history_list
+    function show_more_history(){
+        var list = document.getElementById("history_list");
+        var next = history_sorted.slice(history_shown, history_shown + HISTORY_PAGE);
+        list.append(...next.map(build_history_card));
+        history_shown += next.length;
+        //if the list is so tall that 20 cards don't fill it, there's no scrollbar to reach the
+        //bottom with, so keep adding pages until it can scroll (or everything is shown)
+        if(next.length > 0 && list.scrollHeight <= list.clientHeight) show_more_history();
+    }
+    //puts a new entry into the sorted list without re-rendering everything
+    function add_to_sorted_history(entry){
+        var idx = history_sorted.findIndex(function(c){ return history_compare(entry, c) < 0; });
+        if(idx == -1) idx = history_sorted.length;
+        history_sorted.splice(idx, 0, entry);
+        //only add it to the page if it lands inside the part that's already shown
+        if(idx < history_shown){
+            var list = document.getElementById("history_list");
+            list.insertBefore(build_history_card(entry), list.children[idx] || null);
+            history_shown += 1;
+        }
+    }
+    //when scrolled near the bottom of the list, show the next page
+    document.getElementById("history_list").addEventListener("scroll", function(){
+        var list = this;
+        if(history_shown < history_sorted.length && list.scrollTop + list.clientHeight >= list.scrollHeight - 50){
+            show_more_history();
+        }
+    });
     document.querySelectorAll("#dropdown .dd-content a").forEach(function(option){
         option.addEventListener("click", function(e){
             e.stopPropagation(); //don't count as a click outside the history detail
             history_sort = option.textContent.trim();
             document.getElementById("dd-button").innerHTML = history_sort;
             sort_history();
+        });
+    });
+
+    document.querySelectorAll("#stats_dropdown .dd-content a").forEach(function(option){
+        option.addEventListener("click", function(e){
+            e.stopPropagation(); //don't count as a click outside the history detail
+            history_sort = option.textContent.trim();
+            document.getElementById("stats-dd-button").innerHTML = history_sort;
         });
     });
 
@@ -384,7 +493,7 @@ window.onload = function () {
         document.documentElement.style.setProperty("--history-h", s.h + "px");
     }
     //TBH i've never heard of a .forEach() before
-    ["ui_history", "ui_history_detail"].forEach(function(id){
+    ["ui_history", "ui_history_detail", "ui_stats"].forEach(function(id){
         var box = document.getElementById(id);
         box.addEventListener("pointermove", function(e){
             if(!resizing) box.style.cursor = resizecursor(resizeedges(box, e));
@@ -430,7 +539,7 @@ window.onload = function () {
     });
 
     var number_bg_to_rarity_rarity = 0;
-    function number_bg_to_rarity(t=-20){
+    function number_bg_to_rarity(t=-20, v=false){
         if(t != -20) {
             number_bg_to_rarity_rarity = 0;
             for(var i = succesfull_evals.length-1; i >= 0; i--){
@@ -443,6 +552,7 @@ window.onload = function () {
         let da = rarity_to_color(1/number_bg_to_rarity_rarity, "indication");
 
         let num = document.getElementById("number");
+        if(!v){
         num.animate(
             [   
                 { offset: 0, easing: "ease-in-out" },
@@ -455,11 +565,49 @@ window.onload = function () {
             ],
             { duration: 500, fill: "forwards" }
         );
+        } else {
+        num.animate(
+        [   
+            { offset: 0, easing: "ease-in-out" },
+            {
+            offset: 1,
+            //animating the registered color (see @property --number-color in numgen.html)
+            //smoothly fades both the gradient and the border, which use var(--number-color)
+            "--number-color": da,
+            }
+        ],
+        { duration: 0, fill: "forwards" }
+        );
+        const OK = document.getElementById("number")
+        for(var i = 0; i < OK.childElementCount; i++){
+            const K = OK.children[i];
+            let rarityBGcolor = rarity_to_color(1/number_bg_to_rarity_rarity, "bgcard");
+            let raritycolor = rarity_to_color(1/number_bg_to_rarity_rarity, "card");
+            K.animate(
+            [
+                { offset: 0, easing: "ease-in-out" },
+                {
+                    offset: 1,
+                    backgroundColor: rarityBGcolor, 
+                    color: raritycolor, 
+                    easing: "ease-in",
+                    boxShadow: `0px 0px 10px 0px ${rarityBGcolor}`
+                }
+            ],
+            { duration: 0, fill: "forwards" }
+            );
+        }
+
+        }
     }
+
     //resets everything
     function reiterate(){
+        if(statistics.rolls < 1000){
+            statistics.rolls+=1;
         number_bg_to_rarity();
         addcurrenttohistory();
+        update_data();
         succesfull_evals = [];
         evals = document.getElementById("evals");
         evals.replaceChildren();
@@ -472,6 +620,7 @@ window.onload = function () {
         cardmaking();
         number_eval();
         updati();
+        }
     }
 
     //the transitions depending on what it's given
@@ -707,7 +856,7 @@ window.onload = function () {
                     s1.append(c);
                 evlcrd.append(s1);
                     var c = document.createElement("div");
-                    c.innerHTML = `${rarity_to_color(1/wonned, "rarity")} * 1 in ${addcommas(BigInt(Math.round(wonned)))}`;
+                    c.innerHTML = `${rarity_to_color(1/wonned, "rarity").toUpperCase()} * 1 in ${addcommas(BigInt(Math.round(wonned)))}`;
                         c.style.color = raritycolor;
                     c.id = "prob"
                 evlcrd.append(c);
@@ -717,17 +866,22 @@ window.onload = function () {
                     c.id = "c_desc"
                 evlcrd.append(c);
                 evals.append(evlcrd);
+                let gointoduration = 500;
+                if(!card_slide_into_view) gointoduration = 0;
                 evlcrd.animate(
                 [
                     { transform: "translateY(-10px)", opacity: 0 },
-                    { transform: `translateY(0px))`, opacity: 1 }
+                    { transform: `translateY(0px)`, opacity: 1 }
                 ],
-                { duration: 500, easing: "ease-out", fill: "forwards" }
+                { duration: gointoduration, easing: "ease-out", fill: "forwards" }
                 );
 
             addtoj += add_this;
             j += add_this;
             updati();
+        }
+        if(succesfull_evals.length != 0){
+        number_bg_to_rarity(succesfull_evals[0].rarity, true);
         }
         play_more_than_once ? setTimeout(function(){reiterate();},run_next_interation_after) : false;
         } else {
@@ -850,13 +1004,54 @@ window.onload = function () {
     history.style.visibility = "hidden";
     history_button.addEventListener("click", function(){
         var history = document.getElementById("ui_history");
-        console.log(history);
-        if(history.style.visibility == "hidden") history.style.visibility = "visible";
+        if(history.style.visibility == "hidden"){
+            history.style.visibility = "visible";
+            stats.style.visibility = "hidden";
+            sort_history(); //start back at the first page each time it opens
+        }
         else {
             history.style.visibility = "hidden";
             closehistorydetail();
         }
     })
+    var stats_button = document.getElementById("statistics");
+    var stats = document.getElementById("ui_stats");
+    stats.style.visibility = "hidden";
+    stats_button.addEventListener("click", function(){
+        var stats = document.getElementById("ui_stats");
+        if(stats.style.visibility == "hidden"){
+            stats.style.visibility = "visible";
+            history.style.visibility = "hidden";
+            closehistorydetail();
+        }
+        else {
+            stats.style.visibility = "hidden";
+        }
+    })
+
+    var rarity_graph = new PlotGraph(document.getElementById("rarity_graph"), {
+        color: "rgb(104, 104, 104)",
+        logX: true,
+        xLabel: "Rarity (1 in)",
+        yLabel: "Amount",
+        averageX: true,
+        ClampToZero: true,
+        formatX: function(x){ return addcommas(Math.round(x)); },
+        formatY: function(y){ return addcommas(Math.round(y)); },
+        formatLabel: function(v){ return addcommas(Math.round(v*100)/100); },
+    });
+    var eval_graph = new PlotGraph(document.getElementById("eval_graph"), {
+        color: "rgb(104, 104, 104)",
+        logY: true,
+        averageX: true,
+        xLabel: "Evaluations",
+        yLabel: "Amount",
+        ClampToZero: true,
+        formatX: function(x){ return addcommas(Math.round(x)); },
+        formatY: function(y){ return addcommas(Math.round(y)); },
+        formatLabel: function(v){ return addcommas(Math.round(v*100)/100); },
+    });
+
     // setInterval(function(){
     //     succesfull_evals = [];
     //     addtoj = 0n;
