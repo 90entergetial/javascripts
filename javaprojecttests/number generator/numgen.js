@@ -7,6 +7,7 @@ var data = {
     j:0n,
     stats: {},
 };
+var next_num = -1n;
 
 window.onload = function () {
 
@@ -29,12 +30,12 @@ window.onload = function () {
 
     let play_more_than_once = true;//usually false
 
-    run_next_interation_after = 1;//usually 2000
-    until_start_eval = 0;//usually 1000
-    card_speed = 0;//usually 80
-    card_transition_speed = 0;//usually 500
-    card_transitions = false;//usually true
-    card_slide_into_view = false;//usually true
+    // run_next_interation_after = 1;//usually 2000
+    // until_start_eval = 0;//usually 1000
+    // card_speed = 0;//usually 80
+    // card_transition_speed = 0;//usually 500
+    // card_transitions = false;//usually true
+    // card_slide_into_view = false;//usually true
 
     var number, j=randomBigInt(1000000000n), addtoj=0n;
     number = j;
@@ -615,7 +616,7 @@ window.onload = function () {
         delayed_addtoj = addtoj;
         delayed_number = j;
         //number = j;
-        number=randomBigInt(10000000000n);
+        next_num != -1n ? (number = next_num, next_num = -1n) : number = randomBigInt(10000000000n);
         number_in_parts = number.toString().split("");
         cardmaking();
         number_eval();

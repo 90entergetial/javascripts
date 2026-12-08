@@ -183,3 +183,115 @@ function inbetween(num, min, max){
     if(num <= max && num >= min) return true;
     return false;
 }
+function BintToWord(num) {
+    if(typeof num !== "bigint") num = BigInt(Math.floor(num));
+    let neg = false;// Check if the number is negative, and then make the number positive
+    let put_an_and = false; // When this is enabled, put an and after numbers
+    if(num < 0n){
+        neg = true;
+        num = -num;
+    }
+    //Converts an integer to it's english word counterpart
+    let output = [];
+
+    //Single digits: used for every number that isn't divisble by 10, and not a teen number because those just have to exist
+    const digits = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    //Teens:
+    const teens = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+    //Tens:
+    const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+    //Hundred, just by itself
+    const hundred = "hundred";
+    //Every power of 1000 after that:
+    let thousands = ["", "thousand", "million", "billion", "trillion", "quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion",
+        "decillion", "undecillion", "duodecillion", "tredecillion", "quattuordecillion", "quindecillion", "sexdecillion", "septendecillion", "octodecillion",
+        "novemdecillion", "vigintillion", "unvigintillion", "duovigintillion", "trevigintillion", "quattuorvigintillion", "quinvigintillion", "sexvigintillion",
+        "septenvigintillion", "octovigintillion", "novemvigintillion", "trigintillion", "untrigintillion", "duotrigintillion", "trestrigintillion", "quatturotrigintillion",
+        "quintrigintillion", "sestrigintillion", "septentrigintillion", "octotrigintillion", "noventrigintillion", "quadragintillion", "quinquagintillion",
+        "sexagintillion", "septuagintillion", "octogintillion", "nonagintillion"];
+    //Infinite-suffix centillions (centillion, uncentillion, duocentillion... viginticentillion, unvinginicentillion...):
+    const icompound = [
+        "centillion","decicentillion","viginticentillion","trigintacentillion","quadraginacentillion","quinquagintacentillion","sexagintacentillion",
+        "septuagintacentillion","octogintacentillion","nonaingtacentillion"
+    ];
+    const scompound = ["","vinginta","duo","tre","quoatturo","quin","ses","sept","octo","non"];
+    const SScompound = ["","un","du","tre","quadring","quinqu","ses","septin","octi","non"];
+
+    //Add everything bigger than a thousand into the thousands array
+    for(let i = 0; i < 10; i++){
+        for(let j = 0; j < 10; j++){
+            for(let k = 0; k < 10; k++){
+                thousands.push(SScompound[j] + scompound[k] + icompound[i]);
+            }
+        }
+    }
+
+    //just for zero
+    if(num == 0n) return "zero";
+
+    //single digits
+    if( (num != 0n && num%100n != 0n) && (num%100n < 10n || num%100n > 20n) ){
+        //Look at only the very first (last) digit
+        let digit = Number(num.toString().slice(-1));//This isn't a BigInt dw
+        output.push(digits[digit]);
+        put_an_and = true;
+    }
+    //teens
+    if(num%100n >= 10n && num%100n < 20n){
+        let teen = Number(num%100n);
+        output.push(teens[teen - 10]);
+        put_an_and = true;
+    }
+    //tens
+    if(num%100n >= 20n){
+        let ten = Number(num%100n/10n);
+        output.push(tens[ten]);
+        put_an_and = true;
+    }
+    //hundreds
+    if(num >= 100n && num%100n != 0n && num.toString().slice(-3, -2) != "0"){
+        let hundred = Number((num/100n)%10n);
+
+        if(put_an_and) output.push("and");
+
+        output.push(digits[hundred] + " " + "hundred");
+        put_an_and = true;
+    }
+    //thousands+
+    if(num >= 1000n){
+        let layer = 1n;//1000^(layer)
+        while(1000n**layer <= num){
+            //Get the 3 digits in the layer
+            let layernum = (num/(1000n**layer))%1000n;
+            if(layernum == 0n) {layer++; continue;} //If it's zero, you don't have to say it
+
+            //add "and" if needed
+            put_an_and = true;
+
+            //Put the 3 digits in the layer into words
+            let layeroutput = [];
+
+            //add the layer name
+            layeroutput.push(thousands[Number(layer)]);
+            //Take the hundreds, tens, and ones of the layer and put them into words
+            layeroutput.push(BintToWord(layernum));
+            
+
+            layeroutput.reverse();
+            layeroutput = layeroutput.filter(e => e != "");
+            output.push(layeroutput.join(" "));
+
+            layer++;
+        }
+    }
+
+    //If the number is negative, just add the word "negative" to the front of the output
+    if(neg) output.push("negative");
+    //reverse output since I did this backwards
+    output.reverse();
+    //remove any empty strings
+    output = output.filter(e => e != "");
+    //combine the output into a single string
+    output = output.join(" ");
+    return output;
+}
