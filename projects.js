@@ -1,5 +1,15 @@
 window.PROJECTS = [
   {
+    title: "Number Generator",
+    folder: "number generator",
+    entry: "numgen.html",
+    date: "2026-11-17",
+    tags: ["simulation", "math"],
+    image: "numgen.png",
+    description:
+      "RNGdle if the number's weren't limited to just a million...",
+  },
+  {
     title: "LaTeX 2",
     folder: "Latex 2",
     entry: "latex.html",
