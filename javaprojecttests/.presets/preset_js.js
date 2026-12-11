@@ -22,10 +22,24 @@ window.onload = function () {
         mouseX = event.clientX;
         mouseY = event.clientY;
     });
+    var keys = [];
+    window.addEventListener("keydown", (event) => {
+        keys[event.key] = true;
+    });
+    window.addEventListener("keyup", (event) => {
+        keys[event.key] = false;
+    });
+    //example:
+    //if(keys["ArrowUp"]) camera.y += 10;
+    //if(keys["ArrowDown"]) camera.y -= 10;
+    //if(keys["ArrowLeft"]) camera.x += 10;
+    //if(keys["ArrowRight"]) camera.x -= 10;
+    //if(keys["e"]) zoom *= 1.1;
+    //if(keys["q"]) zoom *= 1.1;
     
     function update() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        canvas.width != window.innerWidth ? canvas.width = window.innerWidth : false;
+        canvas.height != window.innerHeight ? canvas.height = window.innerHeight : false;
 
         //bg
         ctx.fillStyle = "rgb(0, 0, 0)";

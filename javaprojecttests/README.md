@@ -54,6 +54,8 @@ Now-11/30/2026 - Last day of November brings the NUMBER GENERATOR!
 
 Dec-12/05/2026 - December brings "plotgraph" to .presets.
 
+Dec-12/11/2026 - Yay! It's Friday! And also, since you can't set the seeed of a Math.random(), we now have the setrandom function in .presents. Also, pushthebox!
+
 *Note:*
 
 Usually coders who want to make games just put all of their ideas into a prompt and send it along with AI. This would be good if you're making mass projects; sending them alnog to show others. This isn't the way I make projects. I try to make the ideas as best as I can manually and if I get completley stuck (like moving the cursor in the LaTeX project.. which, honestly, I didn't even know you could do that) I'll ask AI to do help and I'll try to understand it (the Latex one is probably sorcery though). These projects are mostly for me; fun little games and simulations that seem like interesting things to make. I've been making these little projects for a little over 6 years (90% of the time was on Khan Academy!!!) and have learned ~~to not use double-tilde to round numbers, but instead, use the function called "round"~~ a lot of conepts of JavaScript and Python with the huge help of other people and their projects!

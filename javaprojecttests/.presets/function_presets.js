@@ -21,7 +21,6 @@ function parseFrequencyFunction(text) {
         return null;
     }
 }
-
 // frequency can be:
 //   a number (e.g. 440) for a normal tone,
 //   [min, max] (e.g. [200, 4000]) for noise made of every frequency in that range (drums, hiss, etc.),
@@ -294,4 +293,14 @@ function BintToWord(num) {
     //combine the output into a single string
     output = output.join(" ");
     return output;
+}
+function setrandom(seed){
+    // random function (mulberry32), returns between 0 and 1.
+    let t = seed >>> 0;
+    return function(){
+        t = (t + 0x6D2B79F5) >>> 0;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
 }
