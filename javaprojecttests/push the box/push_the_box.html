@@ -5,6 +5,7 @@
     <style>
     body {
         background: black;
+        font-family: monospace, sans-serif;
     }
     #cav {
         position: absolute;
@@ -20,7 +21,6 @@
         z-index: 1;
         color: white; 
         padding: 5px 20px;
-        font-family: monospace, sans-serif;
         margin:0px;
     }
     #header {
@@ -44,6 +44,101 @@
     #rightside {
         text-align: right;
     }
+    .smallstuff {
+        font-size: 15px;
+        color:rgba(200, 200, 200, 0.2);
+        padding: 2px 20px;
+        font-style: italic;
+    }
+    #winscreen {
+        position: absolute;
+        color: rgb(255, 249, 192);
+        font-style: italic;
+        top:50vh;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background-color: rgba(0, 0, 0, 0.5);
+        width: 100%;
+        visibility: hidden;
+        text-align: center;
+    }
+    #shop {
+        position: absolute;
+        color: rgb(255, 249, 192);
+        font-style: italic;
+        top:50vh;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background-color: rgba(0, 0, 0, 0.5);
+        width: 100%;
+        text-align: center;
+        visibility: hidden;
+        
+    }
+    #title {
+        margin: 0px;
+        font-size: 80px;
+        text-shadow: 5px 5px rgba(200, 200, 200, 0.2);
+    }
+    .stats {
+        font-size:18px;
+        padding: 0px;
+        color: rgba(240, 240, 240);
+        font-style: italic;
+    }
+    .shop_icon {
+        background-color: rgba(0, 0, 0, 0.5);
+        border: solid 5px rgb(0, 251, 255);
+        border-radius: 10px;
+        width:100px;
+        height: 100px;
+        margin:10px;
+        transition: all 0.1s ease-out;
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-end;
+        padding: 5px;
+        font-size: 12px;
+        color: rgb(237, 243, 203);
+    }
+    #shop_icon_inactive {
+        border: solid 5px rgba(75, 75, 75, 0.7);
+        color: rgba(75, 75, 75, 0.7);;
+    }
+    #shop_icon_active:hover {
+        background-color: rgba(50, 50, 50, 0.5);
+        width:110px;
+        height: 110px;
+    }
+    .column {
+        display: flex;
+        max-width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+
+    }
+    #continue_to_game {
+        width: fit-content;
+        padding: 10px;
+        height: 50px;
+        background-color: rgba(26, 26, 26, 0.7);
+        color: rgb(226, 226, 226);
+        font-size: 20px;
+        box-shadow: none;
+        border-radius: 5px;
+        border: none;
+        transition: all 0.05s ease-out;
+        font-family: monospace, sans-serif;
+    }
+    #continue_to_game:hover {
+        background-color: rgb(44, 44, 44);
+    }
     </style>
 </head>
 <body style="margin: 0px; overflow: hidden;">
@@ -54,9 +149,33 @@
         <div class="ui">
             <p id="round">SIMULATION #</p>
             <p id="boxesleft">Boxes left:</p>
+            <p id="moves">Moves:</p>
+            <p id="money">Money:</p>
+            <p id="totalmoves" class="smallstuff">Total Moves:</p>
+            <p id="seed" class="smallstuff">Seed:</p>
+            <p id="FCT" class="smallstuff"></p>
+            <p id="MHT" class="smallstuff"></p>
         </div>
         <div class="ui" id="rightside">
             <p id="round">STUFFS</p>
+        </div>
+        <div id="winscreen">
+            <h1 id="title">Complete!</h1>
+            <p class="stats" id="ws_simnum">Simulation</p>
+            <p class="stats" id="ws_moved">You moved ... times</p>
+            <p class="stats" id="ws_money">You moved ... times</p>
+            <div style="margin-bottom: 15px;"></div>
+        </div>
+        <div id="shop">
+            <h1 id="title">Shop</h1>
+            <p class="stats" id="ws_simnum">One in a shopillion</p>
+            <div style="margin-bottom: 15px;"></div>
+            <div class="column">
+                <div class="shop_icon" id="shop_icon_active">100</div>
+                <div class="shop_icon" id="shop_icon_inactive">0</div>
+            </div>
+            <button id="continue_to_game">Run next game</button>
+            <div style="margin-bottom: 15px;"></div>
         </div>
     </div>
 </body>

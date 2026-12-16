@@ -12,25 +12,29 @@ window.onload = function () {
     var keydown = false;
     var pkeydown = false;
     var keydowns = 0;
-    let box = 4;
 
     var stats = {
-        round: 1,
+        render_distance: 10,
+        round: 0,
         borderlimit: 4,
         boxesleft: 0,
-        viewing:"game",
-        seed: 0, // the random seed which is given to the placeblocks() function
+        viewing:"go to game",
+        seed: Math.floor(Math.random() * 4294967296), // the random seed which is given to the placeblocks() function
+        round_moves: 0,
+        round_money: 0,
+        moves: 0,
+        money: 0,
+        pstats: {
+            acceptinput: true,
+            movedelay: 200,
+            o_movedelay: 200,
+            p_movedelay: 50,
+        }
     }
     var player = [0,0];
-    var pstats = {
-        acceptinput: true,
-        movedelay: 200,
-        o_movedelay: 200,
-        p_movedelay: 50,
-    };
     //id, amountotplace, amountofmoneygiven
     var Pblock = [
-        ["block",1,1]
+        ["box",3,1]
     ]
     var block = [];
     var center = [
@@ -85,7 +89,7 @@ window.onload = function () {
         stats.boxesleft = 0;
         for(var i = 0; i < Pblock.length; i++){
             let type = Pblock[i][0];
-            if(type == "block"){
+            if(type == "box"){
                 for(var J = 0; J < Pblock[i][1]; J++){
                     stats.boxesleft++;
                     let x = "no";
@@ -130,7 +134,6 @@ window.onload = function () {
         //update UI
         update_UI();
     }
-    placeblocks();
 
     // When the simulation starts, this is run to place the border (made of walls)
     function placewalls(w){
@@ -141,7 +144,6 @@ window.onload = function () {
             block.push(["wall",-w,i]);
         }
     }
-    placewalls(5);
     //move if possible
     function Move(x, y, dx, dy, id="p"){
         // -- id is who called this function
@@ -154,6 +156,9 @@ window.onload = function () {
             if(!PA || PA == 3){
                 // move the player
                 player = [x+dx, y+dy];
+                stats.round_moves++;
+                stats.moves++;
+                update_UI();
                 return true;
             }
             // If it's a box, see if it can move
@@ -161,6 +166,9 @@ window.onload = function () {
                 if(Move(x+dx, y+dy, dx, dy, "b")){
                     // move the player
                     player = [x+dx, y+dy];
+                    stats.round_moves++;
+                    stats.moves++;
+                    update_UI();
                     return true;
                 }
             }
@@ -179,7 +187,7 @@ window.onload = function () {
             // If it's a center, kill
             if(PA == 3){
                 // kill the box
-                killBlock(x, y);
+                killBlock(x, y, success=true);
                 return true;
             }
             // If it's a box, see if it can move
@@ -205,23 +213,159 @@ window.onload = function () {
         }
         return false;
     }
-    function killBlock(x, y){
-        stats.boxesleft--;
-        update_UI();
+    function killBlock(x, y, success=false){
         for(var i = 0; i < block.length; i++){
             if(block[i][1] == x && block[i][2] == y){
+                stats.boxesleft--;
+                if(stats.boxesleft == 0 && stats.viewing == "game") stats.viewing = "game done";
+                if(success) {
+                    let id = block[i][0];//find the ID and then get the money it gives
+                    for(var j = 0; j < Pblock.length; j++){
+                        if(id == Pblock[j][0]){
+                            stats.money += Pblock[j][2];
+                            stats.round_money += Pblock[j][2];
+                            break;
+                        }
+                    }
+                }
                 block.splice(i, 1);
+                update_UI();
                 return true;
             }
         }
         return false;
     }
 
+    //restarts the game.
+    function RESTART_GAME(){
+        stats.round++;
+        player = [0,0];
+        //reset round moves and money
+        stats.round_money = 0;
+        stats.round_moves = 0;
+
+        //get a new seed
+        stats.seed = Math.floor(Math.random() * 4294967296);
+
+        block = [];
+        //re-put all the blocks
+        placeblocks();
+        //and the walls
+        placewalls(5);
+        update_UI();
+    }
     function update_UI(){
-        var round = document.getElementById("round");
+        //UI main stats
+        var round = document.getElementById("round");//
         round.innerHTML = `SIMULATION ${BintToWord(BigInt(stats.round)).toUpperCase()}`;
-        var boxesleft = document.getElementById("boxesleft");
+        var boxesleft = document.getElementById("boxesleft");//
         boxesleft.innerHTML = `Boxes left: ${addcommas(stats.boxesleft)}`;
+        var boxesleft = document.getElementById("moves");//
+        boxesleft.innerHTML = `Moves: ${addcommas(stats.round_moves)}`;
+        var boxesleft = document.getElementById("moves");//
+        boxesleft.innerHTML = `Moves: ${addcommas(stats.round_moves)}`;
+        var boxesleft = document.getElementById("money");//
+        stats.round_money == 0 ? boxesleft.innerHTML = `Money: $${addcommas(stats.money)}` : boxesleft.innerHTML = `Money: $${addcommas(stats.money)} (+$${addcommas(stats.round_money)})`;
+
+        //UI ministats
+        var boxesleft = document.getElementById("totalmoves");//
+        boxesleft.innerHTML = `Total Moves: ${addcommas(stats.moves)}`;
+        var boxesleft = document.getElementById("seed");//
+        boxesleft.innerHTML = `Seed: ${addcommas(stats.seed)}`;
+        var boxesleft = document.getElementById("FCT");//
+        boxesleft.innerHTML = `First click time: ${stats.pstats.o_movedelay}ms`;
+        var boxesleft = document.getElementById("MHT");//
+        boxesleft.innerHTML = `Move hold time: ${stats.pstats.p_movedelay}ms`;
+
+        //win screen
+        var ws_simnum = document.getElementById("ws_simnum");//
+        ws_simnum.innerHTML = `Simulation ${BintToWord(BigInt(stats.round))}:`;
+        var ws_moved = document.getElementById("ws_moved");//
+        ws_moved.innerHTML = `You moved ${addcommas(stats.round_moves)} times`;
+        var ws_moved = document.getElementById("ws_money");//
+        ws_moved.innerHTML = `You gained +$${addcommas(stats.round_money)}`;
+
+        if(stats.viewing == "game done"){
+            var winscreen = document.getElementById("winscreen");
+            winscreen.animate(
+                [
+                    {
+                        offset: 0,
+                        transform: "translate(50%, -50%)",
+                        easing: "ease-out",
+                        visibility: "hidden",
+                    },
+                    {
+                        offset: 0.2,
+                        transform: "translate(-50%, -50%)",
+                        visibility: "inherit",
+                    },
+                    {
+                        offset: 0.8, 
+                        transform: "translate(-50%, -50%)",
+                        easing: "ease-in",
+                        visibility: "inherit",
+                    },
+                    {
+                        offset: 1,
+                        transform: "translate(-150%, -50%)",
+                        visibility: "hidden",
+                    },
+                ],
+            { duration: 5000, fill: "forwards" });
+            setTimeout(() => {
+                stats.viewing = "shop";
+                var shop = document.getElementById("shop");
+                shop.animate(
+                    [
+                        {
+                            offset: 0,
+                            transform: "translate(50%, -50%)",
+                            easing: "ease-out",
+                            visibility: "hidden",
+                        },
+                        {
+                            offset: 1,
+                            transform: "translate(-50%, -50%)",
+                            visibility: "inherit",
+                        },
+                    ]   ,
+                    {duration: 1000, fill: "forwards" });
+
+            }, 5000);
+        }
+        if(stats.viewing == "go to game"){
+
+            //set up the game
+            var shop = document.getElementById("shop");
+                shop.animate(
+                    [
+                        {
+                            offset: 0,
+                            transform: "translate(-50%, -50%)",
+                            easing: "ease-in", 
+                            visibility: "inherit",
+                        },
+                        {
+                            offset: 1,
+                            transform: "translate(-150%, -50%)",
+                            visibility: "hidden",
+                        },
+                    ],
+                    {duration: 1000, fill: "forwards" });
+            const render_d = stats.render_distance;
+            tovalue(render_d, 0, 1000, s => stats.render_distance = Math.round(s), "ease in");
+            
+            const playr = [player[0], player[1]];
+            tovalue(playr[0], 0, 1000, s => player[0] = Math.round(s), "ease in out");
+            tovalue(playr[1], 0, 1000, s => player[1] = Math.round(s), "ease in out");
+            setTimeout(() => {
+                stats.viewing = "game";
+                RESTART_GAME();
+                tovalue(0, render_d, 1000, s => stats.render_distance = Math.round(s), "ease out");
+            }, 2000);
+            setTimeout(() => {stats.render_distance = render_d;}, 3000);
+        }
     }
     update_UI();
 
@@ -246,6 +390,10 @@ window.onload = function () {
         if(keys[event.key]) keydowns--;
         keys[event.key] = false;
         if(keydown == event.key) {keydown = false; pkeydown=false;}
+    });
+    var continueToGameButton = document.getElementById("continue_to_game");
+    continueToGameButton.addEventListener("click", function() {
+        if(stats.viewing == "shop") {stats.viewing = "go to game"; update_UI();}
     });
     //example:
     //if(keys["ArrowUp"]) camera.y += 10;
@@ -287,24 +435,25 @@ window.onload = function () {
         canvas.height != window.innerHeight ? canvas.height = window.innerHeight : false;
 
         //move
-        if(pstats.acceptinput && (keydown == "ArrowUp" || keydown == "ArrowDown" || keydown == "ArrowLeft" || keydown == "ArrowRight")){
+        if(stats.viewing == "game" && stats.pstats.acceptinput && (keydown == "ArrowUp" || keydown == "ArrowDown" || keydown == "ArrowLeft" || keydown == "ArrowRight")){
+            
             if(keydown == "ArrowUp") Move(player[0], player[1], 0, -1);
             if(keydown == "ArrowDown") Move(player[0], player[1], 0, 1);
             if(keydown == "ArrowLeft") Move(player[0], player[1], -1, 0);
             if(keydown == "ArrowRight") Move(player[0], player[1], 1, 0);
-            pstats.acceptinput = false;
+            stats.pstats.acceptinput = false;
             // Key changed mid-hold
             if(pkeydown != keydown){
                 pkeydown = keydown;
-                pstats.movedelay = pstats.o_movedelay;
+                stats.pstats.movedelay = stats.pstats.o_movedelay;
             }
             setTimeout(() => {
-                pstats.acceptinput = true;
-                pstats.movedelay = pstats.p_movedelay;
-            }, pstats.movedelay);
+                stats.pstats.acceptinput = true;
+                stats.pstats.movedelay = stats.pstats.p_movedelay;
+            }, stats.pstats.movedelay);
         }
 
-        if(Math.abs(player[0]) > box || Math.abs(player[1]) > box){
+        if(Math.abs(player[0]) > stats.render_distance || Math.abs(player[1]) > stats.render_distance){
         camera.x = camera.x + (-player[0] - camera.x)*0.1;
         camera.y = camera.y + (-player[1] - camera.y)*0.1;
         } else {
@@ -322,15 +471,15 @@ window.onload = function () {
         // ctx.fill();
 
         //render grid
-        for(var i = -box; i < box+1; i++){
-            for(var j = -box; j < box+1; j++){
+        for(var i = -stats.render_distance; i < stats.render_distance+1; i++){
+            for(var j = -stats.render_distance; j < stats.render_distance+1; j++){
 
                 // i = width, j = height
                 // camera offsets grid
                 let p = {x:i-Math.round(camera.x), y:j-Math.round(camera.y)};
 
                 let fillStyle = "rgb(14, 14, 14)";
-                if(Math.abs(p.x) < box+1 && Math.abs(p.y) < box+1) fillStyle = "rgb(22, 22, 22)";
+                if(Math.abs(p.x) < stats.render_distance+1 && Math.abs(p.y) < stats.render_distance+1) fillStyle = "rgb(22, 22, 22)";
                 if(p.x > -2 && p.x < 2 && p.y > -2 && p.y < 2) fillStyle = "rgb(130, 228, 108)";
                 if(p.x == player[0] && p.y == player[1]) fillStyle = "rgb(42, 116, 172)";
                 
@@ -355,7 +504,7 @@ window.onload = function () {
             let X = block[i][1]; let Y = block[i][2];
 
             let p = {x:X, y:Y};
-            if(Math.abs(Math.round(-camera.x) - X) > box || Math.abs(Math.round(-camera.y) - Y) > box) continue;
+            if(Math.abs(Math.round(-camera.x) - X) > stats.render_distance || Math.abs(Math.round(-camera.y) - Y) > stats.render_distance) continue;
 
             let fillStyle = "rgb(175, 97, 97)";
             if(block[i][0] == "wall"){
