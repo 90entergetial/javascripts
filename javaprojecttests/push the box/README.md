@@ -10,3 +10,7 @@ Dec-12/11/2026 - Border walls, oh yeah, WALLS.
 Dec-12/14/2026 - Added a completed screen. yeaaah.. It's cool
 
 Dec-12/15/2026 - Added the skeleton of a shop, and a way to start another simulation
+
+Dec-12/16/2026 - Added some cool background squares that float around
+
+Dec-12/17/2026 - Not a soflock, btw

@@ -5,6 +5,8 @@ window.onload = function () {
 
     const canvas = document.getElementById("cav");
     const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
     var mouseY = -1000;
     var mouseX = -1000;
     var clicked = false;
@@ -14,9 +16,9 @@ window.onload = function () {
     var keydowns = 0;
 
     var stats = {
-        render_distance: 10,
+        render_distance: 4,
         round: 0,
-        borderlimit: 4,
+        borderlimit: 5,
         boxesleft: 0,
         viewing:"go to game",
         seed: Math.floor(Math.random() * 4294967296), // the random seed which is given to the placeblocks() function
@@ -34,7 +36,7 @@ window.onload = function () {
     var player = [0,0];
     //id, amountotplace, amountofmoneygiven
     var Pblock = [
-        ["box",3,1]
+        ["box",3,1],
     ]
     var block = [];
     var center = [
@@ -82,6 +84,17 @@ window.onload = function () {
         return false;
     }
 
+    function SFXnote(type){
+        if(type == "player.move") return playNote([200, 300], 0.8, 0, 0, 100);
+        if(type == "player.push") return playNote("320+200*(-1)**x", 0.2, 0, 0, 100);
+        if(type == "player.move.fail") return playNote("160+100*(-1)**x", 0.2, 0, 0, 100);
+        if(type == "game.start") {
+            playNote(330, 0.2, 0, 0, 1000);
+            playNote(330 * ((2 ** (4)) ** (1/12)), 0.2, 0, 0, 1000);
+            playNote(330 * ((2 ** (7)) ** (1/12)), 0.2, 0, 0, 1000);
+        }
+    }
+
     // When the simulation starts, this is run to place all the blocks
     function placeblocks(){
         const random = setrandom(stats.seed);
@@ -96,8 +109,8 @@ window.onload = function () {
                     let y = "no";
                     let cantplace = false;
                     for(var j = 0; j < 10; j++){
-                    x = Math.round(random()*6-3);
-                    y = Math.round(random()*6-3);
+                    x = Math.round((random()*2-1)*(stats.borderlimit-2));
+                    y = Math.round((random()*2-1)*(stats.borderlimit-2));
                     let f = false;
                     for(var k = 0; k < center.length; k++){
                         if(PositionAvalibility(x, y)){
@@ -116,8 +129,8 @@ window.onload = function () {
                     let y = "no";
                     let cantplace = false;
                     for(var j = 0; j < 10; j++){
-                    x = Math.round(random()*8-4);
-                    y = Math.round(random()*8-4);
+                    x = Math.round((random()*2-1)*(stats.borderlimit-1));
+                    y = Math.round((random()*2-1)*(stats.borderlimit-1));
                     let f = false;
                     for(var k = 0; k < center.length; k++){
                         if(PositionAvalibility(x, y)){
@@ -159,6 +172,8 @@ window.onload = function () {
                 stats.round_moves++;
                 stats.moves++;
                 update_UI();
+                //playNote("320+200*(-1)**x", 0.3, 0, 0, 100);
+                SFXnote("player.move")
                 return true;
             }
             // If it's a box, see if it can move
@@ -169,9 +184,11 @@ window.onload = function () {
                     stats.round_moves++;
                     stats.moves++;
                     update_UI();
+                    SFXnote("player.push")
                     return true;
                 }
             }
+            SFXnote("player.move.fail")
             // Else, it can't move
             return false;
         }
@@ -251,7 +268,7 @@ window.onload = function () {
         //re-put all the blocks
         placeblocks();
         //and the walls
-        placewalls(5);
+        placewalls(stats.borderlimit);
         update_UI();
     }
     function update_UI(){
@@ -429,6 +446,74 @@ window.onload = function () {
             cctx.fill();
         }
     }
+
+    function DistanceToBox(x, y, w, h, px, py){
+        //return zero is it's inside the box
+        //the top-left corner of the box is x, y
+        if(x <= px && x+w >= px && y <= py && y+h >= py) return 0;
+        if(px < x && py < y){
+            return Math.sqrt((x-px)**2 + (y-py)**2);
+        }
+        if(px > x+w && py < y){
+            return Math.sqrt((x+w-px)**2 + (y-py)**2);
+        }
+        if(px < x && py > y+h){
+            return Math.sqrt((x-px)**2 + (y+h-py)**2);
+        }
+        if(px > x+w && py > y+h){
+            return Math.sqrt((x+w-px)**2 + (y+h-py)**2);
+        }
+        if(py < y){
+            return (y-py);
+        }
+        if(py > y+h){
+            return (py-y-h);
+        }
+        if(px < x){
+            return (x-px);
+        }
+        if(px > x+w){
+            return (px-x-w);
+        }
+        return 0;
+    }
+
+    var bgp = [];//[x,y,r,vel,TR,TRV, V]
+    for(var i = 0; i < 500; i++){
+        bgp.push([
+            Math.random()*canvas.width,Math.random()*canvas.height, // x and y
+            Math.random()*Math.PI*2,(Math.random()+1)/3, // r and v
+            Math.random()*Math.PI*2,Math.random()*0.01, // tr and trv
+            (Math.random()*5+5) // V
+        ]);
+    }
+    function backgroundParticles(){
+        for(var i = 0; i < bgp.length; i++){
+            bgp[i][0] += Math.cos(bgp[i][2])*bgp[i][3];
+            bgp[i][1] += Math.sin(bgp[i][2])*bgp[i][3];
+            bgp[i][4] += bgp[i][5];
+            if(bgp[i][0] > canvas.width + 10) bgp[i][0] -= canvas.width+10;
+            if(bgp[i][0] < -10) bgp[i][0] += canvas.width+10;
+            if(bgp[i][1] > canvas.height + 10) bgp[i][1] -= canvas.height+10;
+            if(bgp[i][1] < -10) bgp[i][1] += canvas.height+10;
+            
+            let alph = 30;
+            const siz = stats.render_distance*camera.zoom+10;
+            alph = Math.min(
+                Math.min(
+                DistanceToBox(canvas.width/2-siz, canvas.height/2-siz, siz*2, siz*2, bgp[i][0], bgp[i][1])/20,
+                DistanceToBox(0, 0, canvas.width, 0, bgp[i][0], bgp[i][1])/30
+                ),
+                20);
+            ctx.fillStyle = `rgb(${alph}, ${alph}, ${alph})`;
+
+            ctx.save();
+            ctx.translate(bgp[i][0], bgp[i][1]);
+            ctx.rotate(bgp[i][4]);
+            roundedRect(ctx, ctx.fillStyle, q = {x:-5, y:-5, w:bgp[i][6], h:bgp[i][6], r:2});
+            ctx.restore();
+        }
+    }
     
     function update() {
         canvas.width != window.innerWidth ? canvas.width = window.innerWidth : false;
@@ -454,15 +539,24 @@ window.onload = function () {
         }
 
         if(Math.abs(player[0]) > stats.render_distance || Math.abs(player[1]) > stats.render_distance){
+            for(var i = 0; i < bgp.length; i++){
+                bgp[i][0] += (-player[0] - camera.x)*0.1*camera.zoom;
+                bgp[i][1] += (-player[1] - camera.y)*0.1*camera.zoom;
+            }
         camera.x = camera.x + (-player[0] - camera.x)*0.1;
         camera.y = camera.y + (-player[1] - camera.y)*0.1;
         } else {
+            for(var i = 0; i < bgp.length; i++){
+                bgp[i][0] += (-camera.x)*0.1*camera.zoom;
+                bgp[i][1] += (-camera.y)*0.1*camera.zoom;
+            }
             camera.x = camera.x + (-0 - camera.x)*0.1;
             camera.y = camera.y + (-0 - camera.y)*0.1;
         }
         //bg
         ctx.fillStyle = "rgb(0, 0, 0)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        backgroundParticles();
 
         //mouse
         // ctx.fillStyle = "rgb(200, 10, 10)"

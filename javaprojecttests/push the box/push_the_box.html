@@ -111,6 +111,9 @@
         border: solid 5px rgba(75, 75, 75, 0.7);
         color: rgba(75, 75, 75, 0.7);;
     }
+    #end_sim {
+        margin: 10px;
+    }
     #shop_icon_active:hover {
         background-color: rgba(50, 50, 50, 0.5);
         width:110px;
@@ -123,7 +126,7 @@
         align-items: center;
 
     }
-    #continue_to_game {
+    .ui_button {
         width: fit-content;
         padding: 10px;
         height: 50px;
@@ -136,7 +139,7 @@
         transition: all 0.05s ease-out;
         font-family: monospace, sans-serif;
     }
-    #continue_to_game:hover {
+    .ui_button:hover {
         background-color: rgb(44, 44, 44);
     }
     </style>
@@ -158,6 +161,7 @@
         </div>
         <div class="ui" id="rightside">
             <p id="round">STUFFS</p>
+            <button class="ui_button" id="end_sim">Run next game</button>
         </div>
         <div id="winscreen">
             <h1 id="title">Complete!</h1>
@@ -171,10 +175,10 @@
             <p class="stats" id="ws_simnum">One in a shopillion</p>
             <div style="margin-bottom: 15px;"></div>
             <div class="column">
-                <div class="shop_icon" id="shop_icon_active">100</div>
+                <div class="shop_icon" id="shop_icon_active">1</div>
                 <div class="shop_icon" id="shop_icon_inactive">0</div>
             </div>
-            <button id="continue_to_game">Run next game</button>
+            <button class="ui_button" id="continue_to_game">Run next game</button>
             <div style="margin-bottom: 15px;"></div>
         </div>
     </div>

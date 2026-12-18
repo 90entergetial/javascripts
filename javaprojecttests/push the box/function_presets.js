@@ -26,7 +26,7 @@ function parseFrequencyFunction(text) {
 //   [min, max] (e.g. [200, 4000]) for noise made of every frequency in that range (drums, hiss, etc.),
 //   a string formula of x (e.g. "440+sin(x/100)*250"), where x is milliseconds since the note started.
 //     If the formula is invalid, no sound plays.
-function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) {
+function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, pan_value=0) {
     var totalTime = fade_in_time + sustain_time + fade_out_time; // ms
 
     // Check the formula first so a bad one plays nothing
@@ -46,7 +46,10 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) 
     }
 
     var gainNode = audioCtx.createGain();
-    gainNode.connect(audioCtx.destination);
+    var panner = audioCtx.createStereoPanner();
+    panner.pan.value = pan_value;
+    gainNode.connect(panner);
+    panner.connect(audioCtx.destination);
 
     // Schedule everything on the audio clock (in seconds) instead of setTimeout
     var now = audioCtx.currentTime;
