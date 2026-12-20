@@ -14,3 +14,5 @@ Dec-12/15/2026 - Added the skeleton of a shop, and a way to start another simula
 Dec-12/16/2026 - Added some cool background squares that float around
 
 Dec-12/17/2026 - Not a soflock, btw
+
+Dec-12/19/2026 - Fixed the tiniest bug EVER that relates to the sound function i made

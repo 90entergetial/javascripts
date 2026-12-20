@@ -16,9 +16,9 @@ window.onload = function () {
     var keydowns = 0;
 
     var stats = {
-        render_distance: 4,
+        render_distance: 8, // 4
         round: 0,
-        borderlimit: 5,
+        borderlimit: 8, // 5
         boxesleft: 0,
         viewing:"go to game",
         seed: Math.floor(Math.random() * 4294967296), // the random seed which is given to the placeblocks() function
@@ -36,7 +36,10 @@ window.onload = function () {
     var player = [0,0];
     //id, amountotplace, amountofmoneygiven
     var Pblock = [
-        ["box",3,1],
+        ["box",10,1],
+        ["ibox",5,1],
+        ["bbox",5,1],
+        ["gbox",3,1],
     ]
     var block = [];
     var center = [
@@ -57,10 +60,13 @@ window.onload = function () {
     };
 
     //checks the position at the spot and returns what it gets
-    //2 = a box
-    //3 = a center
-    //4 = a wall
-    //5 = a player
+    //2 = a  box
+    //3 = a  center
+    //4 = a  wall
+    //5 = a  player
+    //6 = a  ibox
+    //7 = a  bbox
+    //8 = a  gbox
     //False = nothing is there, free
     function PositionAvalibility(x, y){
         for(var i = 0; i < block.length; i++){
@@ -70,6 +76,15 @@ window.onload = function () {
                 }
                 if(block[i][0] == "wall"){
                 return 4;
+                }
+                if(block[i][0] == "ibox"){
+                return 6;
+                }
+                if(block[i][0] == "bbox"){
+                return 7;
+                }
+                if(block[i][0] == "gbox"){
+                return 8;
                 }
             }
         }
@@ -121,6 +136,69 @@ window.onload = function () {
                     if(!f) {cantplace = true; break;}
                     }
                     if(cantplace) block.push(["box",x,y]); // if it can't place it anywhere, don't place it
+                }
+            }
+            if(type == "ibox"){
+                for(var J = 0; J < Pblock[i][1]; J++){
+                    stats.boxesleft++;
+                    let x = "no";
+                    let y = "no";
+                    let cantplace = false;
+                    for(var j = 0; j < 10; j++){
+                    x = Math.round((random()*2-1)*(stats.borderlimit-1));
+                    y = Math.round((random()*2-1)*(stats.borderlimit-1));
+                    let f = false;
+                    for(var k = 0; k < center.length; k++){
+                        if(PositionAvalibility(x, y)){
+                            f = true;
+                            break;
+                        }
+                    }
+                    if(!f) {cantplace = true; break;}
+                    }
+                    if(cantplace) block.push(["ibox",x,y]); // if it can't place it anywhere, don't place it
+                }
+            }
+            if(type == "bbox"){
+                for(var J = 0; J < Pblock[i][1]; J++){
+                    stats.boxesleft++;
+                    let x = "no";
+                    let y = "no";
+                    let cantplace = false;
+                    for(var j = 0; j < 10; j++){
+                    x = Math.round((random()*2-1)*(stats.borderlimit-3));
+                    y = Math.round((random()*2-1)*(stats.borderlimit-3));
+                    let f = false;
+                    for(var k = 0; k < center.length; k++){
+                        if(PositionAvalibility(x, y)){
+                            f = true;
+                            break;
+                        }
+                    }
+                    if(!f) {cantplace = true; break;}
+                    }
+                    if(cantplace) block.push(["bbox",x,y]); // if it can't place it anywhere, don't place it
+                }
+            }
+            if(type == "gbox"){
+                for(var J = 0; J < Pblock[i][1]; J++){
+                    stats.boxesleft++;
+                    let x = "no";
+                    let y = "no";
+                    let cantplace = false;
+                    for(var j = 0; j < 10; j++){
+                    x = Math.round((random()*2-1)*(stats.borderlimit-4));
+                    y = Math.round((random()*2-1)*(stats.borderlimit-4));
+                    let f = false;
+                    for(var k = 0; k < center.length; k++){
+                        if(PositionAvalibility(x, y)){
+                            f = true;
+                            break;
+                        }
+                    }
+                    if(!f) {cantplace = true; break;}
+                    }
+                    if(cantplace) block.push(["gbox",x,y]); // if it can't place it anywhere, don't place it
                 }
             }
             if(type == "wall"){
@@ -188,11 +266,88 @@ window.onload = function () {
                     return true;
                 }
             }
+            // If it's an ibox, move
+            if(PA == 6){
+                if(Move(x+dx, y+dy, dx, dy, "ib")){
+                    // move the player
+                    player = [x+dx, y+dy];
+                    stats.round_moves++;
+                    stats.moves++;
+                    update_UI();
+                    SFXnote("player.push")
+                    return true;
+                }
+            }
             SFXnote("player.move.fail")
             // Else, it can't move
             return false;
         }
         if(id == "b"){
+            //check if there is anything there
+            let PA = PositionAvalibility(x+dx, y+dy);
+            // If it's free, move
+            if(!PA){
+                // move the box
+                moveBlock(x, y, dx, dy);
+                return true;
+            }
+            // If it's a center, kill
+            if(PA == 3){
+                // kill the box
+                killBlock(x, y, success=true);
+                return true;
+            }
+            // If it's a ibox, swap positions with it
+            if(PA == 6){
+                swapBlock(x, y, x+dx, y+dy);
+                return false;
+            }
+            // If it's a box, see if it can move
+            if(PA == 2){
+                if(Move(x+dx, y+dy, dx, dy, "b")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // It it's a bbox, see if it can move
+            if(PA == 7){
+                if(Move(x+dx, y+dy, dx, dy, "bb")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // Else, it can't move
+            return false;
+        }
+        if(id == "ib"){
+            //inverse dx and dy
+            dx = -dx;
+            dy = -dy;
+            //check if there is anything there
+            let PA = PositionAvalibility(x+dx, y+dy);
+            // If it's free, move
+            if(!PA){
+                // move the box
+                moveBlock(x, y, dx, dy);
+                return true;
+            }
+            // If it's a center, kill
+            if(PA == 3){
+                // kill the box
+                killBlock(x, y, success=true);
+                return true;
+            }
+            // If it's a player, move
+            if(PA == 5){
+                moveBlock(x, y, dx, dy);
+                return true;
+            }
+            // Else, it can't move
+            return false;
+        }
+        if(id == "bb"){
             //check if there is anything there
             let PA = PositionAvalibility(x+dx, y+dy);
             // If it's free, move
@@ -215,6 +370,74 @@ window.onload = function () {
                     return true;
                 }
             }
+            // If it's a ibox, swap positions with it
+            if(PA == 6){
+                swapBlock(x, y, x+dx, y+dy);
+                return false;
+            }
+            // It it's a bbox, see if it can move
+            if(PA == 7){
+                if(Move(x+dx, y+dy, dx, dy, "bb")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // It it's a gbox, see if it can move
+            if(PA == 8){
+                if(Move(x+dx, y+dy, dx, dy, "gb")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // Else, it can't move
+            return false;
+        }
+        if(id == "gb"){
+            //check if there is anything there
+            let PA = PositionAvalibility(x+dx, y+dy);
+            // If it's free, move
+            if(!PA){
+                // move the box
+                moveBlock(x, y, dx, dy);
+                return true;
+            }
+            // If it's a center, kill
+            if(PA == 3){
+                // kill the box
+                killBlock(x, y, success=true);
+                return true;
+            }
+            // If it's a box, see if it can move
+            if(PA == 2){
+                if(Move(x+dx, y+dy, dx, dy, "b")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // If it's a ibox, swap positions with it
+            if(PA == 6){
+                swapBlock(x, y, x+dx, y+dy);
+                return false;
+            }
+            // It it's a bbox, see if it can move
+            if(PA == 7){
+                if(Move(x+dx, y+dy, dx, dy, "bb")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
+            // It it's a gbox, see if it can move
+            if(PA == 8){
+                if(Move(x+dx, y+dy, dx, dy, "gb")){
+                    // move the box
+                    moveBlock(x, y, dx, dy);
+                    return true;
+                }
+            }
             // Else, it can't move
             return false;
         }
@@ -228,6 +451,30 @@ window.onload = function () {
                 return true;
             }
         }
+        return false;
+    }
+    //Swap boxes at pos (x1, y1) and (x2, y2)
+    function swapBlock(x1, y1, x2, y2){
+        let block1 = "aaaa";
+        let block2 = "aaaa";
+        for(var i = 0; i < block.length; i++){
+            if(block[i][1] == x1 && block[i][2] == y1){
+                block1 = i;
+                if(block2 != "aaaa") break;
+            }
+            if(block[i][1] == x2 && block[i][2] == y2){
+                block2 = i;
+                if(block1 != "aaaa") break
+            }
+        }
+        if(block1 == "aaaa" || block2 == "aaaa") return false;
+        //swap boxes
+        const b = [block[block1][0], block[block1][1], block[block1][2]];
+        block[block1][1] = block[block2][1];
+        block[block1][2] = block[block2][2];
+        block[block2][1] = b[1];
+        block[block2][2] = b[2];
+        console.log("a");
         return false;
     }
     function killBlock(x, y, success=false){
@@ -412,6 +659,10 @@ window.onload = function () {
     continueToGameButton.addEventListener("click", function() {
         if(stats.viewing == "shop") {stats.viewing = "go to game"; update_UI();}
     });
+    var end_sim = document.getElementById("end_sim");
+    end_sim.addEventListener("click", function() {
+        if(stats.viewing == "game") {stats.viewing = "game done"; update_UI();}
+    });
     //example:
     //if(keys["ArrowUp"]) camera.y += 10;
     //if(keys["ArrowDown"]) camera.y -= 10;
@@ -419,31 +670,47 @@ window.onload = function () {
     //if(keys["ArrowRight"]) camera.x -= 10;
     //if(keys["e"]) zoom *= 1.1;
     //if(keys["q"]) zoom *= 1.1;
-
-    function roundedRect(cctx, fillStyle, q = {x:0, y:0, h:0, w:0, r:0}, centered=false){
-        if(centered){
-        q.x -= q.w/2;
-        q.y -= q.h/2;
+    let roundedGlow = [];
+    function roundedRectGlow(){
+        for(var j = 0; j < roundedGlow.length; j++){
+            const x = roundedGlow[j].x;
+            const y = roundedGlow[j].y;
+            const w = roundedGlow[j].w;
+            const h = roundedGlow[j].h;
+            const r = roundedGlow[j].r;
+            const glowdist = roundedGlow[j].glowdist;
+            ctx.fillStyle = roundedGlow[j].fillStyle;
+            if(glowdist != 0){
+                const reso = 3;
+                for(var i = 0; i < glowdist; i++){
+                ctx.fillStyle = String(ctx.fillStyle) + "01";
+                ctx.beginPath();
+                ctx.roundRect(x-i*reso, y-i*reso, w+i*reso*2, h+i*reso*2, r+i*reso);
+                ctx.fill();
+                }
+            }
         }
-        // Makes a rounded rectangle at the given position
-        // r = 1 means 1 radius on each edge
-        cctx.fillStyle = fillStyle;
-        cctx.fillRect(q.x+q.r, q.y, q.w-q.r*2, q.h);
-        cctx.fillRect(q.x, q.y+q.r, q.w, q.h-q.r*2);
-
-        if(q.r > 0){
-            cctx.beginPath();
-            cctx.arc(q.x+q.r, q.y+q.r, q.r-0.5, 0, Math.PI*2);
-            cctx.fill();
-            cctx.beginPath();
-            cctx.arc(q.x+q.w-q.r, q.y+q.r, q.r-0.5, 0, Math.PI*2);
-            cctx.fill();
-            cctx.beginPath();
-            cctx.arc(q.x+q.r, q.y+q.h-q.r, q.r-0.5, 0, Math.PI*2);
-            cctx.fill();
-            cctx.beginPath();
-            cctx.arc(q.x+q.w-q.r, q.y+q.h-q.r, q.r-0.5, 0, Math.PI*2);
-            cctx.fill();
+    }
+    function roundedRect(x, y, w, h, r, centered=false, glowdist=0){
+        if(centered){
+        x -= w/2;
+        y -= h/2;
+        }
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+        if(glowdist != 0){
+            roundedGlow.push(
+                {
+                    x:x,
+                    y:y,
+                    w:w,
+                    h:h,
+                    r:r,
+                    glowdist:glowdist,
+                    fillStyle:ctx.fillStyle,
+                }
+            )
         }
     }
 
@@ -510,12 +777,13 @@ window.onload = function () {
             ctx.save();
             ctx.translate(bgp[i][0], bgp[i][1]);
             ctx.rotate(bgp[i][4]);
-            roundedRect(ctx, ctx.fillStyle, q = {x:-5, y:-5, w:bgp[i][6], h:bgp[i][6], r:2});
+            roundedRect(-5, -5, bgp[i][6], bgp[i][6], 2);
             ctx.restore();
         }
     }
     
     function update() {
+        roundedGlow = [];
         canvas.width != window.innerWidth ? canvas.width = window.innerWidth : false;
         canvas.height != window.innerHeight ? canvas.height = window.innerHeight : false;
 
@@ -558,12 +826,6 @@ window.onload = function () {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         backgroundParticles();
 
-        //mouse
-        // ctx.fillStyle = "rgb(200, 10, 10)"
-        // ctx.beginPath();
-        // ctx.arc(mouseX, mouseY, 5, 0, Math.PI*2);
-        // ctx.fill();
-
         //render grid
         for(var i = -stats.render_distance; i < stats.render_distance+1; i++){
             for(var j = -stats.render_distance; j < stats.render_distance+1; j++){
@@ -576,15 +838,13 @@ window.onload = function () {
                 if(Math.abs(p.x) < stats.render_distance+1 && Math.abs(p.y) < stats.render_distance+1) fillStyle = "rgb(22, 22, 22)";
                 if(p.x > -2 && p.x < 2 && p.y > -2 && p.y < 2) fillStyle = "rgb(130, 228, 108)";
                 if(p.x == player[0] && p.y == player[1]) fillStyle = "rgb(42, 116, 172)";
-                
-                roundedRect(ctx, fillStyle, 
-                    {
-                        x: p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
-                        y: p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
-                        h: camera.zoom*0.85,
-                        w: camera.zoom*0.85,
-                        r: 5,
-                    },
+                ctx.fillStyle = fillStyle;
+                roundedRect(
+                    p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
+                    p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
+                    camera.zoom*0.85,
+                    camera.zoom*0.85,
+                    5,
                     centered=true
                 );
             }
@@ -604,17 +864,48 @@ window.onload = function () {
             if(block[i][0] == "wall"){
                 fillStyle = "rgb(124, 124, 124)";
             }
-            roundedRect(ctx, fillStyle, 
-                {
-                    x: p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
-                    y: p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
-                    h: camera.zoom*0.85,
-                    w: camera.zoom*0.85,
-                    r: 5,
-                },
-                centered=true
+            if(block[i][0] == "ibox"){
+                fillStyle = "rgb(154, 78, 169)";
+            }
+            if(block[i][0] == "bbox"){
+                fillStyle = "rgb(65, 55, 144)";
+            }
+            if(block[i][0] == "gbox"){
+                fillStyle = "rgb(106, 106, 106)";
+            }
+            ctx.fillStyle = fillStyle;
+            roundedRect(
+                p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
+                p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
+                camera.zoom*0.85,
+                camera.zoom*0.85,
+                5,
+                centered=true,
+                glowdist=10
             );
+
+            if(block[i][0] == "gbox"){
+
+                ctx.fillStyle = "rgb(105, 73, 105)";
+                roundedRect(
+                    p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
+                    p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
+                    camera.zoom*0.75,
+                    camera.zoom*0.75,
+                    5,
+                    centered=true
+                );
+            }
         }
+        roundedRectGlow();
+
+        //mouse
+        // ctx.fillStyle = "rgb(200, 10, 10)"
+        // ctx.beginPath();
+        // ctx.moveTo(canvas.width/2, canvas.height/2);
+        // ctx.arc(canvas.width/2, canvas.height/2, 20, 0, Math.PI/2);
+        // ctx.closePath();
+        // ctx.fill();
 
         requestAnimationFrame(update);
         clicked = false;

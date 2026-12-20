@@ -43,6 +43,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, 
             if (!isFinite(value)) return;
             freqCurve[i] = value;
         }
+        console.log(frequency, totalTime, audioCtx.state, freqCurve[0], freqCurve[points - 1]);
     }
 
     var gainNode = audioCtx.createGain();
@@ -51,8 +52,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, 
     gainNode.connect(panner);
     panner.connect(audioCtx.destination);
 
-    // Schedule everything on the audio clock (in seconds) instead of setTimeout
-    var now = audioCtx.currentTime;
+    var now = audioCtx.currentTime + 0.005;
     var fadeInEnd = now + fade_in_time / 1000;
     var sustainEnd = fadeInEnd + sustain_time / 1000;
     var fadeOutEnd = sustainEnd + fade_out_time / 1000;
@@ -87,8 +87,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, 
         source = audioCtx.createOscillator();
         source.type = 'sine';
         if (freqCurve) {
-            // Frequency follows the formula from x = 0 (start of fade in) to the end of the fade out
-            source.frequency.setValueAtTime(freqCurve[0], now);
+            source.frequency.value = freqCurve[0];
             if (totalTime > 0) source.frequency.setValueCurveAtTime(freqCurve, now, totalTime / 1000);
         } else {
             source.frequency.value = frequency; // value in hertz

@@ -27,7 +27,7 @@ function parseFrequencyFunction(text) {
 //   [min, max] (e.g. [200, 4000]) for noise made of every frequency in that range (drums, hiss, etc.),
 //   a string formula of x (e.g. "440+sin(x/100)*250"), where x is milliseconds since the note started.
 //     If the formula is invalid, no sound plays.
-function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) {
+function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, pan_value=0) {
     var totalTime = fade_in_time + sustain_time + fade_out_time; // ms
 
     // Check the formula first so a bad one plays nothing
@@ -44,13 +44,16 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) 
             if (!isFinite(value)) return;
             freqCurve[i] = value;
         }
+        console.log(frequency, totalTime, audioCtx.state, freqCurve[0], freqCurve[points - 1]);
     }
 
     var gainNode = audioCtx.createGain();
-    gainNode.connect(audioCtx.destination);
+    var panner = audioCtx.createStereoPanner();
+    panner.pan.value = pan_value;
+    gainNode.connect(panner);
+    panner.connect(audioCtx.destination);
 
-    // Schedule everything on the audio clock (in seconds) instead of setTimeout
-    var now = audioCtx.currentTime;
+    var now = audioCtx.currentTime + 0.005;
     var fadeInEnd = now + fade_in_time / 1000;
     var sustainEnd = fadeInEnd + sustain_time / 1000;
     var fadeOutEnd = sustainEnd + fade_out_time / 1000;
@@ -85,8 +88,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) 
         source = audioCtx.createOscillator();
         source.type = 'sine';
         if (freqCurve) {
-            // Frequency follows the formula from x = 0 (start of fade in) to the end of the fade out
-            source.frequency.setValueAtTime(freqCurve[0], now);
+            source.frequency.value = freqCurve[0];
             if (totalTime > 0) source.frequency.setValueCurveAtTime(freqCurve, now, totalTime / 1000);
         } else {
             source.frequency.value = frequency; // value in hertz
@@ -102,6 +104,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time) 
     source.start(now);
     source.stop(fadeOutEnd);
 }
+
 function cst(num, min, max) {
     if(num < min) return min;
     if(num > max) return max;
