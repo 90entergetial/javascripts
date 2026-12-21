@@ -44,7 +44,7 @@ function playNote(frequency, volume, fade_in_time, sustain_time, fade_out_time, 
             if (!isFinite(value)) return;
             freqCurve[i] = value;
         }
-        console.log(frequency, totalTime, audioCtx.state, freqCurve[0], freqCurve[points - 1]);
+        //console.log(frequency, totalTime, audioCtx.state, freqCurve[0], freqCurve[points - 1]);
     }
 
     var gainNode = audioCtx.createGain();
