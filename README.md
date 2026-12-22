@@ -27,3 +27,6 @@ Nov-11/16/2026 - Slight break (Definetly not just me forgetting)
 - Add another 10 MB because a couple of circles's video is really really heavy ;-;
 
 Dec-12/07/2026 - Added Number Generator!
+
+Dec-12/21/2026 - Added PUSHTHEBOX and visible minesweeper- well, not to the list yet
+- Added disclaimer because that's like so useful in this era that we live in

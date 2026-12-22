@@ -683,7 +683,7 @@ window.onload = function () {
             if(glowdist != 0){
                 const reso = 3;
                 for(var i = 0; i < glowdist; i++){
-                ctx.fillStyle = String(ctx.fillStyle) + "01";
+                ctx.fillStyle = String(ctx.fillStyle) + "03";
                 ctx.beginPath();
                 ctx.roundRect(x-i*reso, y-i*reso, w+i*reso*2, h+i*reso*2, r+i*reso);
                 ctx.fill();
