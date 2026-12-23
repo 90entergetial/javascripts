@@ -2410,9 +2410,11 @@ exactEval({name:"PERFECT INVERSE DECK", desc:"Includes 9876543210.", lookfor:"98
 exactEval({name:"PI", desc:"Includes 314.", lookfor:"314"});
 exactEval({name:"Extended PI", desc:"Includes 3141.", lookfor:"3141"});
 exactEval({name:"Extended PI 2", desc:"Includes 31415.", lookfor:"31415"});
+exactEval({name:"Extended PI 3", desc:"Includes 314159.", lookfor:"314159"});
 exactEval({name:"E", desc:"Includes 271.", lookfor:"271"});
 exactEval({name:"Extended E", desc:"Includes 2718.", lookfor:"2718"});
 exactEval({name:"Extended E 2", desc:"Includes 27182.", lookfor:"27182"});
+exactEval({name:"Extended E 3", desc:"Includes 27182.", lookfor:"271828"});
 exactEval({name:"Jackpot", desc:"Includes 777.", lookfor:"777"});
 exactEval({name:"67", desc:"Includes 67.", lookfor:"67"});
 exactEval({name:"1337", desc:"Includes 1337.", lookfor:"1337"});

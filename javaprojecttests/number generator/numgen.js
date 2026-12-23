@@ -282,6 +282,7 @@ window.onload = function () {
             parts: number_in_parts.slice(),   //copies, since these get reset for the next roll
             evs: succesfull_evals.slice(),
             time: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+            roll: statistics.rolls,           //the "Roll #" shown on screen for this roll
             el: null,                         //built on demand by build_history_card()
         };
         history_cards.push(entry);
@@ -354,22 +355,74 @@ window.onload = function () {
                 B.innerHTML = `1 in ${addcommas(Math.round(V))} * ${rarity_to_color(1/Math.round(V), "rarity").toUpperCase()}`;
                 B.style.color = rarity_to_color(1/V, "eval");
                 evals.append(B);
-                    for(var i = 0; i < evs.length; i++){
-                        const this_eval = evaluations[evs[i].id];
-                        var B = document.createElement("h1");
-                        B.style.fontSize = `15px`;
-                        B.innerHTML = `1 in ${addcommas(Math.round(evs[i].rarity))} - ${this_eval.name} - ${this_eval.desc}`;
-                        if(Math.round(evs[i].rarity) >= 20) B.style.background = rarity_to_color(1/(evs[i].rarity), "bgeval");
-                        B.style.color = rarity_to_color(1/(evs[i].rarity), "eval");
-                        evals.append(B);
-                    }
+                for(var i = 0; i < evs.length; i++){
+                    const this_eval = evaluations[evs[i].id];
+                    var B = document.createElement("h1");
+                    B.style.fontSize = `15px`;
+                    B.innerHTML = `1 in ${addcommas(Math.round(evs[i].rarity))} - ${this_eval.name} - ${this_eval.desc}`;
+                    if(Math.round(evs[i].rarity) >= 20) B.style.background = rarity_to_color(1/(evs[i].rarity), "bgeval");
+                    B.style.color = rarity_to_color(1/(evs[i].rarity), "eval");
+                    evals.append(B);
+                }
+
+                var img = document.createElement("div");
+                img.className = "image";
+                    var i = document.createElement("h1");
+                    i.innerHTML = "take image";
+                    img.append(i);
+                evals.append(img);
                     
         b.addEventListener("click", function(e){
             e.stopPropagation();
             openhistorydetail(b);
         });
+        hook_image_button(b, entry);
+        b._entry = entry; //so openhistorydetail can hook up the button on its copy too
         entry.el = b;
         return b;
+    }
+
+    //makes the "take image" button inside a history card download that roll's image
+    function hook_image_button(cardEl, entry){
+        var btn = cardEl.querySelector(".image");
+        if(!btn) return;
+        btn.addEventListener("click", function(e){
+            e.stopPropagation(); //don't open the detail view
+            download_roll_image(roll_image_info(entry));
+        });
+    }
+
+    //everything roll_image.js needs to draw this roll's finished screen,
+    //using the same colors the page uses when card_transitions is off
+    function roll_image_info(entry){
+        var parts = entry.parts, evs = entry.evs;
+        //same as number_bg_to_rarity(evs[0].rarity, true): combines every eval's rarity
+        var R = 0;
+        for(var i = 0; i < evs.length; i++) R += evs[i].rarity**2;
+        R = Math.sqrt(R);
+        var has = evs.length > 0;
+        return {
+            digits: parts,
+            cardBg: has ? rarity_to_color(1/R, "bgcard") : col.bgcard_basic,
+            cardFg: has ? rarity_to_color(1/R, "card") : "white",
+            cardGlow: has ? rarity_to_color(1/R, "bgcard") : "rgb(33, 32, 31)",
+            numberGlow: rarity_to_color(1/R, "indication"),
+            line1: `Rolled at ${entry.time}`,
+            line2: `Roll #${entry.roll+1}`,
+            evals: evs.map(function(ev){
+                var e = evaluations[ev.id];
+                var wonned = ev.rarity;
+                return {
+                    name: e.name,
+                    amount: `+${addcommas(BigInt(Math.round(wonned)*(2**parts.length)))}`,
+                    prob: `${rarity_to_color(1/wonned, "rarity").toUpperCase()} * 1 in ${addcommas(BigInt(Math.round(wonned)))}`,
+                    desc: e.desc,
+                    bg: rarity_to_color(1/wonned, "bgeval"),
+                    fg: rarity_to_color(1/wonned, "eval"),
+                };
+            }),
+            fileName: `roll_${entry.roll+1}_${parts.join("")}.png`,
+        };
     }
 
     //every history entry + what it can be sorted by
@@ -452,6 +505,8 @@ window.onload = function () {
         var list = document.getElementById("history_detail_list");
         var copy = card.cloneNode(true);
         copy.classList.add("expanded");
+        //cloneNode doesn't copy click listeners, so hook the image button up again
+        if(card._entry) hook_image_button(copy, card._entry);
         list.replaceChildren(copy);
         detail.style.display = "flex";
     }
@@ -607,8 +662,6 @@ window.onload = function () {
         if(statistics.rolls < 1000){
             statistics.rolls+=1;
         number_bg_to_rarity();
-        addcurrenttohistory();
-        update_data();
         succesfull_evals = [];
         evals = document.getElementById("evals");
         evals.replaceChildren();
@@ -995,6 +1048,8 @@ window.onload = function () {
         }
         succesfull_evals.sort((a,b) => b.rarity - a.rarity);
         show_succesfull_evals();
+        addcurrenttohistory();
+        update_data();
         }, until_start_eval);
     }
     number_eval();

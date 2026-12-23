@@ -341,6 +341,32 @@
     #statistics:hover {
         background: rgb(57, 57, 57);
     }
+    .image {
+        margin: 10px;
+        bottom: 115px;
+        right: 5px;
+        width: 150px;
+        height: 50px;
+        background: rgb(38, 38, 38);
+        box-shadow: 0px 0px 10px 0px rgb(33, 32, 31);
+        border-radius: 5px;
+        pointer-events: all;
+        cursor: pointer;
+        transition: all 0.5s;
+        text-align: center;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .image h1 {
+        font-size: 20px;
+        font-family:monospace;
+        font-weight: bold;
+
+    }
+    .image:hover {
+        background: rgb(57, 57, 57);
+    }
     .graph {
         background: none;
         outline: 5px solid rgba(0, 0, 0, 0.1);
@@ -360,6 +386,7 @@
     <script src="preset_colors.js"></script>
     <script src="evalulations.js"></script>
     <script src="linegraph.js"></script>
+    <script src="roll_image.js"></script>
     <script src="numgen.js"></script>
     <div id="numwrap">
         <div id="number">
@@ -371,6 +398,7 @@
     <div id="evals"></div>
     <div id="pnumber"></div>
     <div id="history"><h1>H</h1></div>
+    <div id="statistics"><h1>S</h1></div>
     <div id="ui_history">
         <div id="ui_toparea">
             <p id="CIH">0 cards in history</p>
@@ -392,7 +420,6 @@
     <div id="ui_history_detail">
         <div id="history_detail_list"></div>
     </div>
-    <div id="statistics"><h1>S</h1></div>
     <div id="ui_stats">
         <div id="ui_toparea">
             <p id="CIH2">STATISTICS</p>
