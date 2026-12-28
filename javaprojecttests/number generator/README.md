@@ -46,3 +46,5 @@ Dec-12/01/2026 - It's december and GRAPHS ARE HERE! Yes, graphs!!! I love graphs
 Dec-12/02/2026 - Added averaging to the graph, and one big data variable that I will eventually use as a save file
 
 Dec-12/07/2026 - Added a "next_num" just in case you want to see what a number gets if you put it inside
+
+Dec-12/22/2026 - You. Can. Download. Images. Now.
