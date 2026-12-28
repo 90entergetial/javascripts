@@ -60,6 +60,10 @@ window.onload = function () {
         btn.style.fontSize = size + "px";
     }
 
+    //Okay, the actual hard part of this, getting the probability that a mine is there
+    //Probably like a tree, try every possibility near every number, and if there's a choice, keep going with both
+    //If a mine can't be placed there, add one to the "can't", else add one to the "can"
+    // ^^^ these will only count if that branch works
     function cellColor(bt, num){
         if(String(num) == "F") return bt.style.color = "rgb(149, 0, 0)";
         if(String(num) == "-1") return bt.style.color = "rgb(120, 120, 120)";

@@ -41,7 +41,8 @@ window.onload = function () {
         ["bbox",5,1],
         ["gbox",3,1],
     ]
-    var block = [];
+    var tuplecords = (x, y) => `${x},${y}`;
+    var block = new Map();
     var center = [
         [-1,-1],
         [-1,0],
@@ -69,23 +70,22 @@ window.onload = function () {
     //8 = a  gbox
     //False = nothing is there, free
     function PositionAvalibility(x, y){
-        for(var i = 0; i < block.length; i++){
-            if(block[i][1] == x && block[i][2] == y){
-                if(block[i][0] == "box"){
-                return 2;
-                }
-                if(block[i][0] == "wall"){
-                return 4;
-                }
-                if(block[i][0] == "ibox"){
-                return 6;
-                }
-                if(block[i][0] == "bbox"){
-                return 7;
-                }
-                if(block[i][0] == "gbox"){
-                return 8;
-                }
+        let thisblock = block.get(tuplecords(x,y));
+        if(typeof thisblock != "undefined"){
+            if(thisblock == "box"){
+            return 2;
+            }
+            if(thisblock == "wall"){
+            return 4;
+            }
+            if(thisblock == "ibox"){
+            return 6;
+            }
+            if(thisblock== "bbox"){
+            return 7;
+            }
+            if(thisblock == "gbox"){
+            return 8;
             }
         }
         for(var i = 0; i < center.length; i++){
@@ -135,7 +135,7 @@ window.onload = function () {
                     }
                     if(!f) {cantplace = true; break;}
                     }
-                    if(cantplace) block.push(["box",x,y]); // if it can't place it anywhere, don't place it
+                    if(cantplace) block.set(tuplecords(x,y), "box"); // if it can't place it anywhere, don't place it
                 }
             }
             if(type == "ibox"){
@@ -156,7 +156,7 @@ window.onload = function () {
                     }
                     if(!f) {cantplace = true; break;}
                     }
-                    if(cantplace) block.push(["ibox",x,y]); // if it can't place it anywhere, don't place it
+                    if(cantplace) block.set(tuplecords(x,y), "ibox"); // if it can't place it anywhere, don't place it
                 }
             }
             if(type == "bbox"){
@@ -177,7 +177,7 @@ window.onload = function () {
                     }
                     if(!f) {cantplace = true; break;}
                     }
-                    if(cantplace) block.push(["bbox",x,y]); // if it can't place it anywhere, don't place it
+                    if(cantplace) block.set(tuplecords(x,y), "bbox");; // if it can't place it anywhere, don't place it
                 }
             }
             if(type == "gbox"){
@@ -198,7 +198,7 @@ window.onload = function () {
                     }
                     if(!f) {cantplace = true; break;}
                     }
-                    if(cantplace) block.push(["gbox",x,y]); // if it can't place it anywhere, don't place it
+                    if(cantplace) block.set(tuplecords(x,y), "gbox"); // if it can't place it anywhere, don't place it
                 }
             }
             if(type == "wall"){
@@ -218,7 +218,7 @@ window.onload = function () {
                     }
                     if(!f) {cantplace = true; break;}
                     }
-                    if(cantplace) block.push(["wall",x,y]); // if it can't place it anywhere, don't place it
+                    if(cantplace) block.set(tuplecords(x,y), "wall"); // if it can't place it anywhere, don't place it
                 }
             }
         }
@@ -229,10 +229,10 @@ window.onload = function () {
     // When the simulation starts, this is run to place the border (made of walls)
     function placewalls(w){
         for(var i = -w; i <= w-1; i++){
-            block.push(["wall",i,w]);
-            block.push(["wall",i+1,-w]);
-            block.push(["wall",w,i+1]);
-            block.push(["wall",-w,i]);
+            block.set(tuplecords(i,w), "wall");
+            block.set(tuplecords(i+1,-w), "wall");
+            block.set(tuplecords(w,i+1), "wall");
+            block.set(tuplecords(-w,i), "wall");
         }
     }
     //move if possible
@@ -444,60 +444,42 @@ window.onload = function () {
     }
     //Move a box at pos (x, y) by (dx, dy)
     function moveBlock(x, y, dx, dy){
-        for(var i = 0; i < block.length; i++){
-            if(block[i][1] == x && block[i][2] == y){
-                block[i][1] += dx;
-                block[i][2] += dy;
-                return true;
-            }
-        }
-        return false;
+
+        let thisblock = block.get(tuplecords(x, y));
+        if(typeof thisblock == "undefined") return false;
+        block.set(tuplecords(x+dx, y+dy), thisblock);
+        block.delete(tuplecords(x, y));
+        return true;
+
     }
     //Swap boxes at pos (x1, y1) and (x2, y2)
     function swapBlock(x1, y1, x2, y2){
-        let block1 = "aaaa";
-        let block2 = "aaaa";
-        for(var i = 0; i < block.length; i++){
-            if(block[i][1] == x1 && block[i][2] == y1){
-                block1 = i;
-                if(block2 != "aaaa") break;
-            }
-            if(block[i][1] == x2 && block[i][2] == y2){
-                block2 = i;
-                if(block1 != "aaaa") break
-            }
-        }
-        if(block1 == "aaaa" || block2 == "aaaa") return false;
-        //swap boxes
-        const b = [block[block1][0], block[block1][1], block[block1][2]];
-        block[block1][1] = block[block2][1];
-        block[block1][2] = block[block2][2];
-        block[block2][1] = b[1];
-        block[block2][2] = b[2];
-        console.log("a");
-        return false;
+        let b1 = block.get(tuplecords(x1, y1));
+        let b2 = block.get(tuplecords(x2, y2));
+        if(typeof b1 == "undefined" || typeof b2 == "undefined") return false;
+        const saveb1 = b1;
+        block.set(tuplecords(x1, y1), b2);
+        block.set(tuplecords(x2, y2), saveb1);
+        return true;
     }
     function killBlock(x, y, success=false){
-        for(var i = 0; i < block.length; i++){
-            if(block[i][1] == x && block[i][2] == y){
-                stats.boxesleft--;
-                if(stats.boxesleft == 0 && stats.viewing == "game") stats.viewing = "game done";
-                if(success) {
-                    let id = block[i][0];//find the ID and then get the money it gives
-                    for(var j = 0; j < Pblock.length; j++){
-                        if(id == Pblock[j][0]){
-                            stats.money += Pblock[j][2];
-                            stats.round_money += Pblock[j][2];
-                            break;
-                        }
-                    }
+
+        let thisblock = block.get(tuplecords(x, y));
+        if(typeof thisblock == "undefined") return false;
+        stats.boxesleft--;
+        if(stats.boxesleft == 0 && stats.viewing == "game") stats.viewing = "game done";
+        if(success) {
+            let id = thisblock;//find the ID and then get the money it gives
+            for(var j = 0; j < Pblock.length; j++){
+                if(id == Pblock[j][0]){
+                    stats.money += Pblock[j][2];
+                    stats.round_money += Pblock[j][2];
+                    break;
                 }
-                block.splice(i, 1);
-                update_UI();
-                return true;
             }
         }
-        return false;
+        block.delete(tuplecords(x, y));
+        return true;
     }
 
     //restarts the game.
@@ -511,7 +493,7 @@ window.onload = function () {
         //get a new seed
         stats.seed = Math.floor(Math.random() * 4294967296);
 
-        block = [];
+        block = new Map();
         //re-put all the blocks
         placeblocks();
         //and the walls
@@ -627,6 +609,7 @@ window.onload = function () {
                 stats.viewing = "game";
                 RESTART_GAME();
                 tovalue(0, render_d, 1000, s => stats.render_distance = Math.round(s), "ease out");
+                SFXnote("game.start");
             }, 2000);
             setTimeout(() => {stats.render_distance = render_d;}, 3000);
         }
@@ -670,6 +653,7 @@ window.onload = function () {
     //if(keys["ArrowRight"]) camera.x -= 10;
     //if(keys["e"]) zoom *= 1.1;
     //if(keys["q"]) zoom *= 1.1;
+    
     let roundedGlow = [];
     function roundedRectGlow(){
         for(var j = 0; j < roundedGlow.length; j++){
@@ -851,26 +835,26 @@ window.onload = function () {
         }
 
         //render blocks
-        for(var i = 0; i < block.length; i++){
+        for(const [coords, thisblock] of block){
             //["id",x,y]
             // i = width, j = height
             // camera offsets grid
-            let X = block[i][1]; let Y = block[i][2];
+            let X = coords.split(",")[0]; let Y = coords.split(",")[1];
 
             let p = {x:X, y:Y};
             if(Math.abs(Math.round(-camera.x) - X) > stats.render_distance || Math.abs(Math.round(-camera.y) - Y) > stats.render_distance) continue;
 
             let fillStyle = "rgb(175, 97, 97)";
-            if(block[i][0] == "wall"){
+            if(thisblock == "wall"){
                 fillStyle = "rgb(124, 124, 124)";
             }
-            if(block[i][0] == "ibox"){
+            if(thisblock == "ibox"){
                 fillStyle = "rgb(154, 78, 169)";
             }
-            if(block[i][0] == "bbox"){
+            if(thisblock == "bbox"){
                 fillStyle = "rgb(65, 55, 144)";
             }
-            if(block[i][0] == "gbox"){
+            if(thisblock == "gbox"){
                 fillStyle = "rgb(106, 106, 106)";
             }
             ctx.fillStyle = fillStyle;
@@ -884,7 +868,7 @@ window.onload = function () {
                 glowdist=10
             );
 
-            if(block[i][0] == "gbox"){
+            if(thisblock == "gbox"){
 
                 ctx.fillStyle = "rgb(105, 73, 105)";
                 roundedRect(
@@ -893,7 +877,8 @@ window.onload = function () {
                     camera.zoom*0.75,
                     camera.zoom*0.75,
                     5,
-                    centered=true
+                    centered=true,
+                    glowdist=10
                 );
             }
         }

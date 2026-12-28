@@ -16,3 +16,5 @@ Dec-12/16/2026 - Added some cool background squares that float around
 Dec-12/17/2026 - Not a soflock, btw
 
 Dec-12/19/2026 - Fixed the tiniest bug EVER that relates to the sound function i made
+
+Dec-12/28/2026 - im BACK. Changed the boxes to a map so that large amounts of boxes don't lag as much
