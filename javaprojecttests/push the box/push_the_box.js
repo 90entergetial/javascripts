@@ -16,27 +16,34 @@ window.onload = function () {
     var keydowns = 0;
 
     var stats = {
-        render_distance: 8, // 4
+        render_distance: 4, // 4
         round: 0,
-        borderlimit: 8, // 5
+        borderlimit: 5, // 5
         boxesleft: 0,
-        viewing:"go to game",
+        viewing:"go to game", // go to game
         seed: Math.floor(Math.random() * 4294967296), // the random seed which is given to the placeblocks() function
         round_moves: 0,
         round_money: 0,
         moves: 0,
         money: 0,
         pstats: {
-            acceptinput: true,
             movedelay: 200,
-            o_movedelay: 200,
-            p_movedelay: 50,
-        }
+            o_movedelay: 200, //200
+            p_movedelay: 50, //50
+            lasttimemoved: 0,
+        },
+        fps: 0,
+        glowintensity: 10,
     }
     var player = [0,0];
     //id, amountotplace, amountofmoneygiven
+
+    //box
+    //ibox
+    //bbox
+    //gbox
     var Pblock = [
-        ["box",10,1],
+        ["box",1,1],
         ["ibox",5,1],
         ["bbox",5,1],
         ["gbox",3,1],
@@ -656,6 +663,7 @@ window.onload = function () {
     
     let roundedGlow = [];
     function roundedRectGlow(){
+        
         for(var j = 0; j < roundedGlow.length; j++){
             const x = roundedGlow[j].x;
             const y = roundedGlow[j].y;
@@ -663,19 +671,22 @@ window.onload = function () {
             const h = roundedGlow[j].h;
             const r = roundedGlow[j].r;
             const glowdist = roundedGlow[j].glowdist;
+            const glowint = roundedGlow[j].glowint;
             ctx.fillStyle = roundedGlow[j].fillStyle;
             if(glowdist != 0){
-                const reso = 3;
+                const reso = (stats.glowintensity/50)*camera.zoom;
                 for(var i = 0; i < glowdist; i++){
-                ctx.fillStyle = String(ctx.fillStyle) + "03";
+                ctx.globalAlpha = (glowdist-i)/glowdist/glowint;
+                ctx.fillStyle = String(ctx.fillStyle);
                 ctx.beginPath();
                 ctx.roundRect(x-i*reso, y-i*reso, w+i*reso*2, h+i*reso*2, r+i*reso);
                 ctx.fill();
                 }
             }
         }
+        ctx.globalAlpha = 1;
     }
-    function roundedRect(x, y, w, h, r, centered=false, glowdist=0){
+    function roundedRect(x, y, w, h, r, centered=false, glowdist=0, glowint=20){
         if(centered){
         x -= w/2;
         y -= h/2;
@@ -692,6 +703,7 @@ window.onload = function () {
                     h:h,
                     r:r,
                     glowdist:glowdist,
+                    glowint:glowint,
                     fillStyle:ctx.fillStyle,
                 }
             )
@@ -749,10 +761,10 @@ window.onload = function () {
             if(bgp[i][1] < -10) bgp[i][1] += canvas.height+10;
             
             let alph = 30;
-            const siz = stats.render_distance*camera.zoom+10;
+            const siz = stats.borderlimit*camera.zoom+10;
             alph = Math.min(
                 Math.min(
-                DistanceToBox(canvas.width/2-siz, canvas.height/2-siz, siz*2, siz*2, bgp[i][0], bgp[i][1])/20,
+                DistanceToBox(canvas.width/2-siz+camera.x*camera.zoom, canvas.height/2-siz+camera.y*camera.zoom, siz*2, siz*2, bgp[i][0], bgp[i][1])/20,
                 DistanceToBox(0, 0, canvas.width, 0, bgp[i][0], bgp[i][1])/30
                 ),
                 20);
@@ -765,32 +777,52 @@ window.onload = function () {
             ctx.restore();
         }
     }
-    
-    function update() {
+    let lastUpdate = performance.now();
+    let frms = 0;
+    function frames(now) {
+        frms++;
+        if (now - lastUpdate >= 500) {
+            stats.fps = Math.round((frms * 1000 / (now - lastUpdate))*100)/100;
+            var boxesleft = document.getElementById("FPS");//
+            boxesleft.innerHTML = `FPS: ${stats.fps}`;
+            frms = 0;
+            lastUpdate = now;
+        }
+    }
+    stats.pstats.lasttimemoved = performance.now();
+    function update(now) {
+        frames(now);
         roundedGlow = [];
         canvas.width != window.innerWidth ? canvas.width = window.innerWidth : false;
         canvas.height != window.innerHeight ? canvas.height = window.innerHeight : false;
 
         //move
-        if(stats.viewing == "game" && stats.pstats.acceptinput && (keydown == "ArrowUp" || keydown == "ArrowDown" || keydown == "ArrowLeft" || keydown == "ArrowRight")){
+        console.log(stats.pstats.acceptinput);
+        while(stats.viewing == "game" && (keydown == "ArrowUp" || keydown == "ArrowDown" || keydown == "ArrowLeft" || keydown == "ArrowRight")
+        && stats.pstats.lasttimemoved + stats.pstats.movedelay <= now){
             
             if(keydown == "ArrowUp") Move(player[0], player[1], 0, -1);
             if(keydown == "ArrowDown") Move(player[0], player[1], 0, 1);
             if(keydown == "ArrowLeft") Move(player[0], player[1], -1, 0);
             if(keydown == "ArrowRight") Move(player[0], player[1], 1, 0);
-            stats.pstats.acceptinput = false;
+            stats.pstats.lasttimemoved += stats.pstats.movedelay;
+
             // Key changed mid-hold
             if(pkeydown != keydown){
                 pkeydown = keydown;
                 stats.pstats.movedelay = stats.pstats.o_movedelay;
+                break;
+            } else {
+            // if moved once, change to p_movedelay
+            stats.pstats.movedelay = stats.pstats.p_movedelay;
             }
-            setTimeout(() => {
-                stats.pstats.acceptinput = true;
-                stats.pstats.movedelay = stats.pstats.p_movedelay;
-            }, stats.pstats.movedelay);
+
+        }
+        if(!(stats.viewing == "game" && (keydown == "ArrowUp" || keydown == "ArrowDown" || keydown == "ArrowLeft" || keydown == "ArrowRight"))){
+            stats.pstats.lasttimemoved = now - stats.pstats.movedelay;
         }
 
-        if(Math.abs(player[0]) > stats.render_distance || Math.abs(player[1]) > stats.render_distance){
+        if(Math.abs(player[0]) > 5 || Math.abs(player[1]) > 5){
             for(var i = 0; i < bgp.length; i++){
                 bgp[i][0] += (-player[0] - camera.x)*0.1*camera.zoom;
                 bgp[i][1] += (-player[1] - camera.y)*0.1*camera.zoom;
@@ -811,26 +843,42 @@ window.onload = function () {
         backgroundParticles();
 
         //render grid
-        for(var i = -stats.render_distance; i < stats.render_distance+1; i++){
-            for(var j = -stats.render_distance; j < stats.render_distance+1; j++){
+        for(var i = -Math.min(stats.render_distance,stats.borderlimit*2); i < Math.min(stats.render_distance,stats.borderlimit*2)+1; i++){
+            for(var j = -Math.min(stats.render_distance,stats.borderlimit*2); j < Math.min(stats.render_distance,stats.borderlimit*2)+1; j++){
 
                 // i = width, j = height
                 // camera offsets grid
                 let p = {x:i-Math.round(camera.x), y:j-Math.round(camera.y)};
+                if(Math.abs(p.x) > stats.borderlimit || Math.abs(p.y) > stats.borderlimit) continue;
+                if(typeof block.get(tuplecords(i, j)) == undefined) continue;
 
                 let fillStyle = "rgb(14, 14, 14)";
-                if(Math.abs(p.x) < stats.render_distance+1 && Math.abs(p.y) < stats.render_distance+1) fillStyle = "rgb(22, 22, 22)";
+                if(Math.abs(p.x) < 6 && Math.abs(p.y) < 6) fillStyle = "rgb(22, 22, 22)";
                 if(p.x > -2 && p.x < 2 && p.y > -2 && p.y < 2) fillStyle = "rgb(130, 228, 108)";
-                if(p.x == player[0] && p.y == player[1]) fillStyle = "rgb(42, 116, 172)";
+                if(p.x == player[0] && p.y == player[1]){
+                    fillStyle = "rgb(42, 116, 172)";
+                }
                 ctx.fillStyle = fillStyle;
+                if(p.x == player[0] && p.y == player[1] || (p.x > -2 && p.x < 2 && p.y > -2 && p.y < 2)){
                 roundedRect(
                     p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
                     p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
                     camera.zoom*0.85,
                     camera.zoom*0.85,
-                    5,
+                    camera.zoom*0.1,
+                    centered=true,
+                    glowdist=4
+                );
+                } else {
+                roundedRect(
+                    p.x*camera.zoom + canvas.width/2 + (camera.x*camera.zoom),
+                    p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
+                    camera.zoom*0.85,
+                    camera.zoom*0.85,
+                    camera.zoom*0.1,
                     centered=true
                 );
+                }
             }
         }
 
@@ -842,7 +890,7 @@ window.onload = function () {
             let X = coords.split(",")[0]; let Y = coords.split(",")[1];
 
             let p = {x:X, y:Y};
-            if(Math.abs(Math.round(-camera.x) - X) > stats.render_distance || Math.abs(Math.round(-camera.y) - Y) > stats.render_distance) continue;
+            if(Math.abs(Math.round(-camera.x) - X) > Math.min(stats.render_distance,stats.borderlimit*2) || Math.abs(Math.round(-camera.y) - Y) > Math.min(stats.render_distance,stats.borderlimit*2)) continue;
 
             let fillStyle = "rgb(175, 97, 97)";
             if(thisblock == "wall"){
@@ -863,9 +911,10 @@ window.onload = function () {
                 p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
                 camera.zoom*0.85,
                 camera.zoom*0.85,
-                5,
+                camera.zoom*0.1,
                 centered=true,
-                glowdist=10
+                glowdist=6,
+                glowint=15
             );
 
             if(thisblock == "gbox"){
@@ -876,9 +925,10 @@ window.onload = function () {
                     p.y*camera.zoom + canvas.height/2 + (camera.y*camera.zoom),
                     camera.zoom*0.75,
                     camera.zoom*0.75,
-                    5,
+                    camera.zoom*0.1,
                     centered=true,
-                    glowdist=10
+                    glowdist=6,
+                    glowint=10
                 );
             }
         }

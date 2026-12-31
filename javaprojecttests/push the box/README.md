@@ -18,3 +18,5 @@ Dec-12/17/2026 - Not a soflock, btw
 Dec-12/19/2026 - Fixed the tiniest bug EVER that relates to the sound function i made
 
 Dec-12/28/2026 - im BACK. Changed the boxes to a map so that large amounts of boxes don't lag as much
+
+Dec-12/31/2026 - almost 2027, and iproved the moving mechanic so it's not frame dependent so you can run it at 4 FPS like it was supposed to be used
